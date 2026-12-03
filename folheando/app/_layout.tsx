@@ -10,13 +10,11 @@ export default function RootLayout() {
   const [logado, setLogado] = useState(false);
 
   useEffect(() => {
-    // 1. Verifica se já tem alguém logado ao abrir o app
     supabase.auth.getSession().then(({ data: { session } }) => {
       setLogado(!!session);
       setVerificado(true);
     });
 
-    // 2. Escuta quando o usuário faz login ou clica em Sair
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setLogado(!!session);
     });
@@ -29,11 +27,9 @@ export default function RootLayout() {
 
     const estaNoLogin = segments[0] === 'login';
 
-    // Se não estiver logado, força ir para a tela de Login
     if (!logado && !estaNoLogin) {
       router.replace('/login');
     } else if (logado && estaNoLogin) {
-      // Se já estiver logado, manda para a tela principal (Explorar)
       router.replace('/(tabs)');
     }
   }, [logado, verificado, segments]);

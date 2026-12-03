@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,188 +10,538 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
-import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
+const CATEGORIAS = [
+  'Romance',
+  'Suspense',
+  'Ficção',
+  'Fantasia',
+  'Clássicos',
+  'História & Filosofia',
+];
+
+function mostrarMensagem(titulo: string, mensagem: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.alert(`${titulo}\n\n${mensagem}`);
+  } else {
+    Alert.alert(titulo, mensagem);
+  }
+}
+
+async function lerArquivoTextoComAcentos(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+  } catch {
+    return new TextDecoder('iso-8859-1').decode(buffer);
+  }
+}
+
 export default function CadastrarLivroScreen() {
   const router = useRouter();
+
   const [titulo, setTitulo] = useState('');
   const [autor, setAutor] = useState('');
-  const [categoria, setCategoria] = useState('Literatura');
+  const [categoria, setCategoria] = useState('Romance');
   const [totalPaginas, setTotalPaginas] = useState('');
+  const [capaUrl, setCapaUrl] = useState('');
   const [sinopse, setSinopse] = useState('');
+  const [adicionarNaEstante, setAdicionarNaEstante] = useState(true);
 
-  const [capaUri, setCapaUri] = useState<string | null>(null);
-  const [pdfAsset, setPdfAsset] = useState<any>(null);
-  const [enviando, setEnviando] = useState(false);
+  // Estado do arquivo anexado (.TXT ou .PDF)
+  const [arquivoSelecionado, setArquivoSelecionado] = useState<File | null>(null);
+  const [tipoArquivo, setTipoArquivo] = useState<'TXT' | 'PDF' | null>(null);
+  const [textoExtraido, setTextoExtraido] = useState<string>('');
+  const [salvando, setSalvando] = useState(false);
 
-  async function escolherCapa() {
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.7,
-    });
-    if (!res.canceled) setCapaUri(res.assets[0].uri);
-  }
-
-  async function escolherPDF() {
-    const res = await DocumentPicker.getDocumentAsync({ type: 'application/pdf' });
-    if (!res.canceled) setPdfAsset(res.assets[0]);
-  }
-
-  async function uploadArquivo(uri: string, bucket: string, extensao: string) {
-    const response = await fetch(uri);
-    const blob = await response.blob();
-    const nomeArquivo = `${Date.now()}.${extensao}`;
-
-    const { error } = await supabase.storage.from(bucket).upload(nomeArquivo, blob);
-    if (error) throw error;
-
-    const { data } = supabase.storage.from(bucket).getPublicUrl(nomeArquivo);
-    return data.publicUrl;
-  }
-
-  async function cadastrarLivro() {
-    if (!titulo || !autor || !totalPaginas) {
-      return Alert.alert('Atenção', 'Preencha Título, Autor e Total de Páginas.');
+  function selecionarArquivoLivro() {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      mostrarMensagem(
+        'Aviso',
+        'A seleção de arquivos está disponível diretamente pelo navegador.'
+      );
+      return;
     }
 
-    setEnviando(true);
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.txt,.pdf,text/plain,application/pdf';
+
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+
+      const nomeLower = file.name.toLowerCase();
+      const ehPdf = nomeLower.endsWith('.pdf') || file.type === 'application/pdf';
+      const ehTxt = nomeLower.endsWith('.txt') || file.type.startsWith('text/');
+
+      if (!ehPdf && !ehTxt) {
+        mostrarMensagem(
+          'Formato não suportado',
+          'Selecione um arquivo no formato .TXT ou .PDF.'
+        );
+        return;
+      }
+
+      setArquivoSelecionado(file);
+
+      if (!titulo.trim()) {
+        const nomeSemExtensao = file.name.replace(/\.(txt|pdf)$/i, '').replace(/[_-]+/g, ' ');
+        setTitulo(nomeSemExtensao.trim());
+      }
+
+      if (ehTxt) {
+        setTipoArquivo('TXT');
+        const conteudo = await lerArquivoTextoComAcentos(file);
+        const limpo = conteudo.replace(/\r\n/g, '\n').trim();
+        setTextoExtraido(limpo);
+
+        const paginasEstimadas = Math.max(1, Math.ceil(limpo.length / 1300));
+        if (!totalPaginas.trim()) {
+          setTotalPaginas(String(paginasEstimadas));
+        }
+      } else {
+        setTipoArquivo('PDF');
+        setTextoExtraido('');
+      }
+    };
+
+    input.click();
+  }
+
+  function removerArquivo() {
+    setArquivoSelecionado(null);
+    setTipoArquivo(null);
+    setTextoExtraido('');
+  }
+
+  async function handleCadastrarLivro() {
+    if (!titulo.trim() || !autor.trim()) {
+      mostrarMensagem('Campos obrigatórios', 'Preencha o título e o autor do livro.');
+      return;
+    }
+
+    setSalvando(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Faça login para cadastrar.');
+      const {
+        data: { user },
+        error: erroAuth,
+      } = await supabase.auth.getUser();
 
-      let capa_url = null;
-      let arquivo_url = null;
+      if (erroAuth || !user) {
+        mostrarMensagem(
+          'Login necessário',
+          'Faça login na aba Perfil antes de cadastrar um livro.'
+        );
+        return;
+      }
 
-      if (capaUri) capa_url = await uploadArquivo(capaUri, 'capas', 'jpg');
-      if (pdfAsset) arquivo_url = await uploadArquivo(pdfAsset.uri, 'livros_pdf', 'pdf');
+      let urlPdfPublica: string | null = null;
 
-      const { error } = await supabase.from('livros').insert({
-        titulo,
-        autor,
-        categoria,
-        sinopse,
-        total_paginas: parseInt(totalPaginas, 10),
-        capa_url,
-        arquivo_url,
-        publico: true,
-        user_id: user.id,
-      });
+      // Se anexou PDF, envia para o Supabase Storage
+      if (arquivoSelecionado && tipoArquivo === 'PDF') {
+        const nomeSeguro = arquivoSelecionado.name
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9._-]/g, '_');
 
-      if (error) throw error;
+        const caminhoStorage = `${user.id}/${Date.now()}_${nomeSeguro}`;
 
-      Alert.alert('Sucesso', 'Livro cadastrado no acervo!');
+        const { error: erroUpload } = await supabase.storage
+          .from('livros')
+          .upload(caminhoStorage, arquivoSelecionado, {
+            contentType: 'application/pdf',
+            upsert: true,
+          });
+
+        if (erroUpload) {
+          mostrarMensagem(
+            'Erro ao enviar PDF',
+            `${erroUpload.message}\n\nVerifique se executou o SQL do bucket 'livros' no Supabase.`
+          );
+          return;
+        }
+
+        const { data: pubData } = supabase.storage
+          .from('livros')
+          .getPublicUrl(caminhoStorage);
+
+        urlPdfPublica = pubData?.publicUrl || null;
+      }
+
+      const paginasNum = parseInt(totalPaginas, 10) || 200;
+
+      const { data: livroCriado, error: erroInsert } = await supabase
+        .from('livros')
+        .insert({
+          titulo: titulo.trim(),
+          autor: autor.trim(),
+          categoria,
+          total_paginas: paginasNum,
+          capa_url: capaUrl.trim() || null,
+          sinopse:
+            sinopse.trim() ||
+            `Obra "${titulo.trim()}" de ${autor.trim()}, cadastrada no Folheando.`,
+          conteudo_texto: tipoArquivo === 'TXT' ? textoExtraido : null,
+          arquivo_url: urlPdfPublica,
+          user_id: user.id,
+        })
+        .select('id')
+        .single();
+
+      if (erroInsert || !livroCriado) {
+        mostrarMensagem(
+          'Erro ao cadastrar',
+          erroInsert?.message || 'Não foi possível salvar o livro no banco.'
+        );
+        return;
+      }
+
+      if (adicionarNaEstante) {
+        await supabase.from('estante').insert({
+          user_id: user.id,
+          livro_id: livroCriado.id,
+          pagina_atual: 1,
+          status: 'Lendo',
+          atualizado_em: new Date().toISOString(),
+        });
+      }
+
+      // Limpa o formulário
       setTitulo('');
       setAutor('');
       setTotalPaginas('');
+      setCapaUrl('');
       setSinopse('');
-      setCapaUri(null);
-      setPdfAsset(null);
-      router.push('/(tabs)');
-    } catch (err: any) {
-      Alert.alert('Erro', err.message);
+      removerArquivo();
+
+      mostrarMensagem('Sucesso!', 'Livro cadastrado com sucesso!');
+      router.push('/(tabs)' as any);
+    } catch (e: any) {
+      mostrarMensagem('Erro inesperado', e?.message || String(e));
     } finally {
-      setEnviando(false);
+      setSalvando(false);
     }
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.topoLaranja} />
+    <View style={styles.container}>
+      <View style={styles.topBar}>
+        <Text style={styles.topBarTitulo}>CADASTRAR LIVRO</Text>
+      </View>
 
-      <View style={styles.conteudo}>
-        <TouchableOpacity style={styles.boxUpload} onPress={escolherPDF}>
-          <Text style={styles.textoUpload}>
-            {pdfAsset ? `📄 ${pdfAsset.name}` : 'Anexar PDF'}
-          </Text>
-        </TouchableOpacity>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={styles.tituloPagina}>Novo Livro</Text>
+        <Text style={styles.subtituloPagina}>
+          Cadastre uma obra e anexe o arquivo para ler no aplicativo
+        </Text>
 
-        <TouchableOpacity style={styles.btnCapa} onPress={escolherCapa}>
-          <Text style={styles.textoBtnCapa}>
-            {capaUri ? '✓ Capa Selecionada' : 'Selecionar Capa'}
-          </Text>
-        </TouchableOpacity>
+        {/* BLOCO DE ANEXAR ARQUIVO DO LIVRO */}
+        <Text style={styles.label}>Arquivo do Livro (.TXT ou .PDF)</Text>
+        {arquivoSelecionado ? (
+          <View style={styles.cardArquivoSelecionado}>
+            <View style={styles.badgeTipo}>
+              <Text style={styles.txtBadgeTipo}>{tipoArquivo}</Text>
+            </View>
 
-        <Text style={styles.label}>Título</Text>
-        <TextInput style={styles.input} placeholder="Título" value={titulo} onChangeText={setTitulo} />
+            <View style={styles.infoArquivo}>
+              <Text style={styles.nomeArquivo} numberOfLines={1}>
+                {arquivoSelecionado.name}
+              </Text>
+              <Text style={styles.detalheArquivo}>
+                {tipoArquivo === 'TXT'
+                  ? `${Math.max(1, Math.ceil(textoExtraido.length / 1300))} páginas detectadas`
+                  : `${(arquivoSelecionado.size / (1024 * 1024)).toFixed(2)} MB`}
+              </Text>
+            </View>
 
-        <Text style={styles.label}>Autor</Text>
-        <TextInput style={styles.input} placeholder="Autor" value={autor} onChangeText={setAutor} />
+            <TouchableOpacity style={styles.btnRemoverArquivo} onPress={removerArquivo}>
+              <Text style={styles.txtRemoverArquivo}>✕</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={styles.areaUpload}
+            activeOpacity={0.8}
+            onPress={selecionarArquivoLivro}
+          >
+            <Text style={styles.iconeUpload}>📄</Text>
+            <Text style={styles.tituloUpload}>Anexar arquivo do livro</Text>
+            <Text style={styles.subtituloUpload}>
+              Toque para escolher um arquivo .TXT (leitor paginado) ou .PDF
+            </Text>
+          </TouchableOpacity>
+        )}
 
-        <Text style={styles.label}>Categoria (Literatura, Tecnologia, Apostilas)</Text>
-        <TextInput style={styles.input} placeholder="Categoria" value={categoria} onChangeText={setCategoria} />
+        <Text style={styles.label}>Título *</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Ex: Dom Casmurro"
+          placeholderTextColor="#9A8480"
+          value={titulo}
+          onChangeText={setTitulo}
+        />
+
+        <Text style={styles.label}>Autor *</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Ex: Machado de Assis"
+          placeholderTextColor="#9A8480"
+          value={autor}
+          onChangeText={setAutor}
+        />
+
+        <Text style={styles.label}>Categoria</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipsScroll}
+        >
+          {CATEGORIAS.map((cat) => {
+            const ativo = categoria === cat;
+            return (
+              <TouchableOpacity
+                key={cat}
+                style={[styles.chip, ativo && styles.chipAtivo]}
+                onPress={() => setCategoria(cat)}
+              >
+                <Text style={[styles.textoChip, ativo && styles.textoChipAtivo]}>
+                  {cat}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
 
         <Text style={styles.label}>Total de Páginas</Text>
         <TextInput
           style={styles.input}
-          placeholder="Total de páginas"
+          placeholder="Ex: 256"
+          placeholderTextColor="#9A8480"
           keyboardType="numeric"
           value={totalPaginas}
           onChangeText={setTotalPaginas}
         />
 
-        <Text style={styles.label}>Sinopse</Text>
+        <Text style={styles.label}>Link da Capa (opcional)</Text>
         <TextInput
-          style={[styles.input, { height: 80 }]}
-          placeholder="Breve descrição do livro"
+          style={styles.input}
+          placeholder="https://..."
+          placeholderTextColor="#9A8480"
+          autoCapitalize="none"
+          value={capaUrl}
+          onChangeText={setCapaUrl}
+        />
+
+        <Text style={styles.label}>Sinopse (opcional)</Text>
+        <TextInput
+          style={[styles.input, styles.textArea]}
+          placeholder="Resumo sobre a história do livro..."
+          placeholderTextColor="#9A8480"
           multiline
           value={sinopse}
           onChangeText={setSinopse}
         />
 
-        <TouchableOpacity style={styles.botaoCadastrar} onPress={cadastrarLivro} disabled={enviando}>
-          <Text style={styles.textoCadastrar}>
-            {enviando ? 'Enviando...' : 'Cadastrar Livro'}
+        <TouchableOpacity
+          style={styles.checkboxRow}
+          activeOpacity={0.8}
+          onPress={() => setAdicionarNaEstante((v) => !v)}
+        >
+          <View style={[styles.checkbox, adicionarNaEstante && styles.checkboxAtivo]}>
+            {adicionarNaEstante && <Text style={styles.checkMarca}>✓</Text>}
+          </View>
+          <Text style={styles.checkboxLabel}>
+            Adicionar também na minha Estante (Lendo)
           </Text>
         </TouchableOpacity>
-      </View>
-    </ScrollView>
+
+        <TouchableOpacity
+          style={[styles.btnCadastrar, salvando && styles.btnDesabilitado]}
+          activeOpacity={0.85}
+          disabled={salvando}
+          onPress={handleCadastrarLivro}
+        >
+          {salvando ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.txtBtnCadastrar}>Salvar Livro</Text>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FAF9F6' },
-  topoLaranja: { height: 48, backgroundColor: '#C85A28' },
-  conteudo: { padding: 24 },
-  boxUpload: {
-    alignSelf: 'center',
-    width: 140,
-    height: 150,
-    backgroundColor: '#E5E5E5',
-    borderWidth: 1,
-    borderColor: '#999',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 10,
-  },
-  textoUpload: { color: '#555', textAlign: 'center', fontSize: 13 },
-  btnCapa: {
-    alignSelf: 'center',
+  topBar: {
     backgroundColor: '#C85A28',
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 12,
-    marginTop: 8,
-    marginBottom: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
   },
-  textoBtnCapa: { color: '#FFF', fontSize: 12, fontWeight: 'bold' },
-  label: { fontSize: 13, color: '#4A2C2A', marginBottom: 4 },
-  input: {
+  topBarTitulo: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  scroll: { padding: 20, paddingBottom: 100 },
+  tituloPagina: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#C85A28',
+  },
+  subtituloPagina: {
+    fontSize: 13,
+    color: '#6E5B57',
+    marginTop: 2,
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#3A2320',
+    marginBottom: 6,
+    marginTop: 10,
+  },
+  areaUpload: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#C85A28',
+    backgroundColor: '#FDF2EC',
+    borderRadius: 12,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  iconeUpload: { fontSize: 26, marginBottom: 4 },
+  tituloUpload: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#C85A28',
+  },
+  subtituloUpload: {
+    fontSize: 12,
+    color: '#6E5B57',
+    textAlign: 'center',
+    marginTop: 3,
+  },
+  cardArquivoSelecionado: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#C85A28',
-    borderRadius: 8,
+    borderRadius: 10,
     padding: 12,
-    backgroundColor: '#FFF',
-    marginBottom: 14,
+    marginBottom: 6,
   },
-  botaoCadastrar: {
+  badgeTipo: {
     backgroundColor: '#C85A28',
-    padding: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 8,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginRight: 10,
   },
-  textoCadastrar: { color: '#FFF', fontWeight: 'bold', fontSize: 16 },
+  txtBadgeTipo: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  infoArquivo: { flex: 1 },
+  nomeArquivo: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#2D1B18',
+  },
+  detalheArquivo: {
+    fontSize: 11,
+    color: '#6E5B57',
+    marginTop: 2,
+  },
+  btnRemoverArquivo: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  txtRemoverArquivo: {
+    fontSize: 15,
+    color: '#9A8480',
+    fontWeight: '700',
+  },
+  input: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#C85A28',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: '#2D1B18',
+  },
+  textArea: {
+    minHeight: 80,
+    textAlignVertical: 'top',
+  },
+  chipsScroll: { marginBottom: 4 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#C85A28',
+    marginRight: 8,
+  },
+  chipAtivo: { backgroundColor: '#C85A28' },
+  textoChip: { fontSize: 12, color: '#4A2C2A', fontWeight: '500' },
+  textoChipAtivo: { color: '#FFFFFF', fontWeight: '700' },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 16,
+    marginBottom: 18,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: '#C85A28',
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  checkboxAtivo: {
+    backgroundColor: '#C85A28',
+  },
+  checkMarca: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: 'bold',
+  },
+  checkboxLabel: {
+    fontSize: 13,
+    color: '#3A2320',
+    fontWeight: '600',
+  },
+  btnCadastrar: {
+    backgroundColor: '#C85A28',
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  btnDesabilitado: { opacity: 0.6 },
+  txtBtnCadastrar: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
+  },
 });
