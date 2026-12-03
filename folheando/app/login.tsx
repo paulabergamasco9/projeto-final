@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 
@@ -10,10 +10,18 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [carregando, setCarregando] = useState(false);
+  const [mensagem, setMensagem] = useState<{ texto: string; tipo: 'erro' | 'sucesso' } | null>(null);
 
   async function handleAuth() {
-    if (!email || !senha || (modoCadastro && !nome)) {
-      Alert.alert('Atenção', 'Preencha todos os campos.');
+    setMensagem(null);
+
+    if (!email.trim() || !senha.trim() || (modoCadastro && !nome.trim())) {
+      setMensagem({ texto: 'Preencha todos os campos.', tipo: 'erro' });
+      return;
+    }
+
+    if (senha.length < 6) {
+      setMensagem({ texto: 'A senha precisa ter pelo menos 6 caracteres.', tipo: 'erro' });
       return;
     }
 
@@ -21,23 +29,26 @@ export default function LoginScreen() {
     try {
       if (modoCadastro) {
         const { error } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password: senha,
-          options: { data: { nome } }, // Dispara o trigger que cria o perfil
+          options: { data: { nome: nome.trim() } },
         });
         if (error) throw error;
-        Alert.alert('Sucesso', 'Conta criada! Já pode entrar.');
+
+        setMensagem({ texto: 'Conta criada! Agora clique em Entrar.', tipo: 'sucesso' });
         setModoCadastro(false);
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
+          email: email.trim(),
           password: senha,
         });
         if (error) throw error;
+
         router.replace('/(tabs)');
       }
     } catch (error: any) {
-      Alert.alert('Erro', error.message);
+      console.error('Erro auth:', error);
+      setMensagem({ texto: error.message || 'Erro ao conectar com o Supabase.', tipo: 'erro' });
     } finally {
       setCarregando(false);
     }
@@ -79,12 +90,18 @@ export default function LoginScreen() {
           <Text style={styles.label}>Senha</Text>
           <TextInput
             style={styles.input}
-            placeholder="Senha"
+            placeholder="Senha (mínimo 6 caracteres)"
             secureTextEntry
             value={senha}
             onChangeText={setSenha}
           />
         </View>
+
+        {mensagem && (
+          <Text style={mensagem.tipo === 'erro' ? styles.textoErro : styles.textoSucesso}>
+            {mensagem.texto}
+          </Text>
+        )}
 
         <TouchableOpacity style={styles.botao} onPress={handleAuth} disabled={carregando}>
           <Text style={styles.textoBotao}>
@@ -92,7 +109,12 @@ export default function LoginScreen() {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => setModoCadastro(!modoCadastro)}>
+        <TouchableOpacity
+          onPress={() => {
+            setMensagem(null);
+            setModoCadastro(!modoCadastro);
+          }}
+        >
           <Text style={styles.link}>
             {modoCadastro ? 'Já tem conta? Entrar' : 'Criar conta'}
           </Text>
@@ -120,12 +142,14 @@ const styles = StyleSheet.create({
     padding: 12,
     backgroundColor: '#FFF',
   },
+  textoErro: { color: '#C62828', fontSize: 13, textAlign: 'center', marginBottom: 10 },
+  textoSucesso: { color: '#2E7D32', fontSize: 13, textAlign: 'center', marginBottom: 10 },
   botao: {
     backgroundColor: '#C85A28',
     padding: 14,
     borderRadius: 8,
     alignItems: 'center',
-    marginTop: 12,
+    marginTop: 4,
   },
   textoBotao: { color: '#FFF', fontWeight: 'bold', fontSize: 16 },
   link: { color: '#C85A28', textAlign: 'center', marginTop: 16, fontSize: 14 },
