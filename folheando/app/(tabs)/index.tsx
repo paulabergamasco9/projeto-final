@@ -16,6 +16,8 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
+const LOGO_FOLHEANDO = require('../../assets/images/logo-folheando.png');
+
 type LivroCatalogo = {
   id: string;
   titulo: string;
@@ -1204,8 +1206,13 @@ export default function ExplorarScreen() {
       </View>
 
       <View style={styles.header}>
-        <Text style={styles.tituloHeader}>FOLHEANDO</Text>
-        <Text style={styles.subtituloHeader}>Livros completos em português</Text>
+        <View style={styles.logoWrapper}>
+          <Image
+            source={LOGO_FOLHEANDO}
+            style={styles.logoImagem}
+            resizeMode="contain"
+          />
+        </View>
 
         <View style={styles.caixaBusca}>
           <TextInput
@@ -1353,9 +1360,19 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FAF9F6' },
   topBar: { backgroundColor: '#C85A28', paddingVertical: 10, paddingHorizontal: 16 },
   setaVoltar: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
-  header: { paddingTop: 14, paddingHorizontal: 18, paddingBottom: 6 },
-  tituloHeader: { fontSize: 24, fontWeight: '900', color: '#C85A28', letterSpacing: 0.5 },
-  subtituloHeader: { fontSize: 14, color: '#4A2C2A', marginTop: 2, marginBottom: 12 },
+  header: { paddingTop: 10, paddingHorizontal: 18, paddingBottom: 6 },
+  logoWrapper: {
+    width: '100%',
+    height: 112,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  logoImagem: {
+    width: 310,
+    height: 310,
+  },
   caixaBusca: {
     flexDirection: 'row',
     alignItems: 'center',

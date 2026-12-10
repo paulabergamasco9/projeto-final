@@ -414,11 +414,16 @@ export default function PerfilScreen() {
             onPress={() => setModalAvatarAberto(true)}
             style={styles.avatarCirculo}
           >
-            <Image
-              source={avatarFotoUrl ? { uri: avatarFotoUrl } : avatarAtual.imagem}
-              style={styles.avatarImagem}
-              resizeMode="cover"
-            />
+            <View style={styles.avatarClip}>
+              <Image
+                source={avatarFotoUrl ? { uri: avatarFotoUrl } : avatarAtual.imagem}
+                style={[
+                  styles.avatarImagem,
+                  !avatarFotoUrl && styles.avatarImagemZoom,
+                ]}
+                resizeMode="cover"
+              />
+            </View>
 
             <View style={styles.badgeEditarAvatar}>
               <Text style={styles.txtBadgeAvatar}>✎</Text>
@@ -554,11 +559,13 @@ export default function PerfilScreen() {
                         selecionado && styles.bordaMiniAvatarAtivo,
                       ]}
                     >
-                      <Image
-                        source={item.imagem}
-                        style={styles.miniAvatarImagem}
-                        resizeMode="cover"
-                      />
+                      <View style={styles.miniAvatarClip}>
+                        <Image
+                          source={item.imagem}
+                          style={styles.miniAvatarImagem}
+                          resizeMode="cover"
+                        />
+                      </View>
                     </View>
                     <Text style={styles.nomePresetAvatar} numberOfLines={1}>
                       {item.nome}
@@ -655,11 +662,20 @@ const styles = StyleSheet.create({
     elevation: 4,
     position: 'relative',
   },
-  avatarImagem: {
+  avatarClip: {
     width: 108,
     height: 108,
     borderRadius: 54,
     overflow: 'hidden',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarImagem: {
+    width: 108,
+    height: 108,
+  },
+  avatarImagemZoom: {
+    transform: [{ scale: 1.4 }],
   },
   badgeEditarAvatar: {
     position: 'absolute',
@@ -815,15 +831,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 4,
-    overflow: 'hidden',
   },
   bordaMiniAvatarAtivo: {
     borderColor: '#C85A28',
   },
+  miniAvatarClip: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    overflow: 'hidden',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   miniAvatarImagem: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 54,
+    height: 54,
+    transform: [{ scale: 1.4 }],
   },
   nomePresetAvatar: { fontSize: 11, color: '#3A2320', fontWeight: '600' },
   btnUploadFoto: {
