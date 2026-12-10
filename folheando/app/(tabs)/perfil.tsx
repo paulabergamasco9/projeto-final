@@ -1,13 +1,100 @@
 import React, { useCallback, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
+type AvatarPreset = {
+  id: string;
+  nome: string;
+  emoji: string;
+  fundo: string;
+  borda: string;
+};
+
+const AVATARES_PREDEFINIDOS: AvatarPreset[] = [
+  { id: 'leitora', nome: 'Leitora', emoji: '👩🏽‍🎓', fundo: '#FCE4D6', borda: '#C85A28' },
+  { id: 'leitor', nome: 'Leitor', emoji: '👨🏻‍💻', fundo: '#E3F2FD', borda: '#1976D2' },
+  { id: 'coruja', nome: 'Coruja Sábia', emoji: '🦉', fundo: '#FFF3E0', borda: '#E65100' },
+  { id: 'raposa', nome: 'Raposa', emoji: '🦊', fundo: '#FBE9E7', borda: '#D84315' },
+  { id: 'gato', nome: 'Gato Leitor', emoji: '🐱', fundo: '#F3E5F5', borda: '#8E24AA' },
+  { id: 'cafe', nome: 'Café & Livro', emoji: '☕', fundo: '#EFEBE9', borda: '#5D4037' },
+  { id: 'estrela', nome: 'Sonhador', emoji: '✨', fundo: '#FFFDE7', borda: '#F9A825' },
+  { id: 'mago', nome: 'Fantasia', emoji: '🧙‍♂️', fundo: '#E8EAF6', borda: '#3949AB' },
+];
+
+function mostrarMensagem(titulo: string, mensagem: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.alert(`${titulo}\n\n${mensagem}`);
+  } else {
+    Alert.alert(titulo, mensagem);
+  }
+}
+
+function redimensionarImagemWeb(file: File, tamanho = 220): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = tamanho;
+        canvas.height = tamanho;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Erro ao processar imagem'));
+          return;
+        }
+
+        const lado = Math.min(img.width, img.height);
+        const sx = (img.width - lado) / 2;
+        const sy = (img.height - lado) / 2;
+
+        ctx.drawImage(img, sx, sy, lado, lado, 0, 0, tamanho, tamanho);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => reject(new Error('Não foi possível carregar a imagem.'));
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => reject(new Error('Falha ao ler o arquivo.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function PerfilScreen() {
-  const router = useRouter();
-  const [nome, setNome] = useState('Leitor');
-  const [totalLivros, setTotalLivros] = useState(0);
-  const [paginasLidas, setPaginasLidas] = useState(0);
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+
+  // Dados do usuário logado
+  const [usuario, setUsuario] = useState<any>(null);
+  const [nomeUsuario, setNomeUsuario] = useState('');
+  const [avatarId, setAvatarId] = useState<string>('leitora');
+  const [avatarFotoUrl, setAvatarFotoUrl] = useState<string | null>(null);
+
+  // Edição de nome e modal de avatar
+  const [editandoNome, setEditandoNome] = useState(false);
+  const [novoNomeInput, setNovoNomeInput] = useState('');
+  const [modalAvatarAberto, setModalAvatarAberto] = useState(false);
+
+  // Estatísticas da Estante
+  const [stats, setStats] = useState({ total: 0, lendo: 0, concluidos: 0 });
+
+  // Formulário de Login / Cadastro (quando deslogado)
+  const [modoCadastro, setModoCadastro] = useState(false);
+  const [nomeCadastro, setNomeCadastro] = useState('');
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
 
   useFocusEffect(
     useCallback(() => {
@@ -16,92 +103,731 @@ export default function PerfilScreen() {
   );
 
   async function carregarPerfil() {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    setCarregando(true);
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-    const { data: perfil } = await supabase
-      .from('profiles')
-      .select('nome')
-      .eq('id', user.id)
-      .single();
-    if (perfil) setNome(perfil.nome);
+      if (!user) {
+        setUsuario(null);
+        return;
+      }
 
-    const { data: estante } = await supabase
-      .from('estante')
-      .select('pagina_atual')
-      .eq('user_id', user.id);
+      setUsuario(user);
 
-    if (estante) {
-      setTotalLivros(estante.length);
-      const soma = estante.reduce((acc, item) => acc + (item.pagina_atual || 0), 0);
-      setPaginasLidas(soma);
+      const meta = user.user_metadata || {};
+      const nomeSalvo =
+        meta.nome ||
+        meta.full_name ||
+        (user.email ? user.email.split('@')[0] : 'Leitor');
+
+      setNomeUsuario(nomeSalvo);
+      setNovoNomeInput(nomeSalvo);
+      setAvatarId(meta.avatar_id || 'leitora');
+      setAvatarFotoUrl(meta.avatar_url || null);
+
+      // Busca estatísticas reais da estante
+      const { data: estanteData } = await supabase
+        .from('estante')
+        .select('status')
+        .eq('user_id', user.id);
+
+      if (estanteData) {
+        const total = estanteData.length;
+        const lendo = estanteData.filter((i: any) => i.status === 'Lendo').length;
+        const concluidos = estanteData.filter(
+          (i: any) => i.status === 'Concluido' || i.status === 'Concluído'
+        ).length;
+        setStats({ total, lendo, concluidos });
+      }
+    } finally {
+      setCarregando(false);
     }
   }
 
-  async function sair() {
-    await supabase.auth.signOut();
-    router.replace('/login');
+  async function handleAutenticar() {
+    if (!email.trim() || !senha.trim()) {
+      mostrarMensagem('Campos obrigatórios', 'Preencha e-mail e senha.');
+      return;
+    }
+
+    if (modoCadastro && !nomeCadastro.trim()) {
+      mostrarMensagem('Nome obrigatório', 'Informe seu nome para criar a conta.');
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      if (modoCadastro) {
+        const nomeLimpo = nomeCadastro.trim();
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password: senha,
+          options: {
+            data: {
+              nome: nomeLimpo,
+              full_name: nomeLimpo,
+              avatar_id: 'leitora',
+            },
+          },
+        });
+
+        if (error) {
+          mostrarMensagem('Erro ao cadastrar', error.message);
+          return;
+        }
+
+        if (data.session) {
+          await carregarPerfil();
+        } else {
+          mostrarMensagem(
+            'Conta criada!',
+            'Verifique seu e-mail para confirmar o cadastro ou faça login.'
+          );
+          setModoCadastro(false);
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password: senha,
+        });
+
+        if (error) {
+          mostrarMensagem('Erro ao entrar', error.message);
+          return;
+        }
+
+        await carregarPerfil();
+      }
+    } finally {
+      setSalvando(false);
+    }
   }
+
+  async function salvarNovoNome() {
+    const nomeLimpo = novoNomeInput.trim();
+    if (!nomeLimpo) {
+      mostrarMensagem('Aviso', 'O nome não pode ficar em branco.');
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          nome: nomeLimpo,
+          full_name: nomeLimpo,
+        },
+      });
+
+      if (error) {
+        mostrarMensagem('Erro ao atualizar nome', error.message);
+        return;
+      }
+
+      setNomeUsuario(nomeLimpo);
+      setEditandoNome(false);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function selecionarAvatarPredefinido(preset: AvatarPreset) {
+    setSalvando(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          avatar_id: preset.id,
+          avatar_url: null,
+        },
+      });
+
+      if (error) {
+        mostrarMensagem('Erro ao salvar avatar', error.message);
+        return;
+      }
+
+      setAvatarId(preset.id);
+      setAvatarFotoUrl(null);
+      setModalAvatarAberto(false);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  function escolherFotoDispositivo() {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      mostrarMensagem(
+        'Aviso',
+        'A seleção de foto personalizada está disponível pelo navegador.'
+      );
+      return;
+    }
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+
+      setSalvando(true);
+      try {
+        const base64Url = await redimensionarImagemWeb(file, 220);
+        const { error } = await supabase.auth.updateUser({
+          data: {
+            avatar_url: base64Url,
+          },
+        });
+
+        if (error) {
+          mostrarMensagem('Erro ao salvar foto', error.message);
+          return;
+        }
+
+        setAvatarFotoUrl(base64Url);
+        setModalAvatarAberto(false);
+      } catch (e: any) {
+        mostrarMensagem('Erro na imagem', e?.message || 'Não foi possível usar a foto.');
+      } finally {
+        setSalvando(false);
+      }
+    };
+    input.click();
+  }
+
+  async function handleSair() {
+    await supabase.auth.signOut();
+    setUsuario(null);
+    setEmail('');
+    setSenha('');
+  }
+
+  if (carregando) {
+    return (
+      <View style={styles.centralizado}>
+        <ActivityIndicator size="large" color="#C85A28" />
+        <Text style={styles.textoCarregando}>Carregando perfil...</Text>
+      </View>
+    );
+  }
+
+  // ==========================================================
+  // TELA DE LOGIN / CADASTRO (QUANDO DESLOGADO)
+  // ==========================================================
+  if (!usuario) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.topBar}>
+          <Text style={styles.topBarTitulo}>FOLHEANDO</Text>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.authScroll}>
+          <Text style={styles.authTitulo}>
+            {modoCadastro ? 'Criar Conta' : 'Entrar no Perfil'}
+          </Text>
+          <Text style={styles.authSubtitulo}>
+            {modoCadastro
+              ? 'Crie sua conta para salvar livros e personalizar seu perfil'
+              : 'Acesse sua estante, progresso de leitura e notas'}
+          </Text>
+
+          {modoCadastro && (
+            <>
+              <Text style={styles.label}>Seu Nome *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Ex: Maria Clara"
+                placeholderTextColor="#9A8480"
+                value={nomeCadastro}
+                onChangeText={setNomeCadastro}
+              />
+            </>
+          )}
+
+          <Text style={styles.label}>E-mail *</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="seuemail@exemplo.com"
+            placeholderTextColor="#9A8480"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+          />
+
+          <Text style={styles.label}>Senha *</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="••••••••"
+            placeholderTextColor="#9A8480"
+            secureTextEntry
+            value={senha}
+            onChangeText={setSenha}
+          />
+
+          <TouchableOpacity
+            style={styles.btnPrimario}
+            activeOpacity={0.85}
+            disabled={salvando}
+            onPress={handleAutenticar}
+          >
+            {salvando ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.txtBtnPrimario}>
+                {modoCadastro ? 'Cadastrar' : 'Entrar'}
+              </Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.btnAlternarAuth}
+            onPress={() => setModoCadastro((v) => !v)}
+          >
+            <Text style={styles.txtAlternarAuth}>
+              {modoCadastro
+                ? 'Já tem uma conta? Entrar'
+                : 'Ainda não tem conta? Criar agora'}
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // ==========================================================
+  // TELA DO PERFIL LOGADO
+  // ==========================================================
+  const avatarAtual =
+    AVATARES_PREDEFINIDOS.find((a) => a.id === avatarId) || AVATARES_PREDEFINIDOS[0];
 
   return (
     <View style={styles.container}>
-      <View style={styles.topoLaranja} />
-
-      <View style={styles.conteudo}>
-        <View style={styles.avatar}>
-          <Text style={{ fontSize: 40 }}>👤</Text>
+      <ScrollView
+        contentContainerStyle={styles.perfilScroll}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Cabeçalho Terracota */}
+        <View style={styles.perfilHeaderBg}>
+          <Text style={styles.topBarTitulo}>MEU PERFIL</Text>
         </View>
 
-        <Text style={styles.nome}>{nome}</Text>
-        <Text style={styles.sub}>Resumo de Leitura</Text>
+        {/* Avatar com botão para alterar */}
+        <View style={styles.avatarWrapper}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => setModalAvatarAberto(true)}
+            style={[
+              styles.avatarCirculo,
+              {
+                backgroundColor: avatarAtual.fundo,
+                borderColor: avatarAtual.borda,
+              },
+            ]}
+          >
+            {avatarFotoUrl ? (
+              <Image
+                source={{ uri: avatarFotoUrl }}
+                style={styles.avatarImagem}
+                resizeMode="cover"
+              />
+            ) : (
+              <Text style={styles.avatarEmoji}>{avatarAtual.emoji}</Text>
+            )}
 
-        <View style={styles.metricas}>
-          <View style={styles.metricaBox}>
-            <Text style={styles.numero}>{totalLivros}</Text>
-            <Text style={styles.rotulo}>Total de livros</Text>
+            <View style={styles.badgeEditarAvatar}>
+              <Text style={styles.txtBadgeAvatar}>✎</Text>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.btnTrocarAvatar}
+            onPress={() => setModalAvatarAberto(true)}
+          >
+            <Text style={styles.txtTrocarAvatar}>Alterar avatar</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Nome da Pessoa e E-mail */}
+        <View style={styles.infoUsuarioBox}>
+          {editandoNome ? (
+            <View style={styles.edicaoNomeBox}>
+              <TextInput
+                style={styles.inputEditarNome}
+                value={novoNomeInput}
+                onChangeText={setNovoNomeInput}
+                placeholder="Digite seu nome"
+                placeholderTextColor="#9A8480"
+                autoFocus
+              />
+              <View style={styles.acoesNomeRow}>
+                <TouchableOpacity
+                  style={styles.btnCancelarMini}
+                  onPress={() => {
+                    setNovoNomeInput(nomeUsuario);
+                    setEditandoNome(false);
+                  }}
+                >
+                  <Text style={styles.txtCancelarMini}>Cancelar</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.btnSalvarMini}
+                  disabled={salvando}
+                  onPress={salvarNovoNome}
+                >
+                  <Text style={styles.txtSalvarMini}>
+                    {salvando ? 'Salvando...' : 'Salvar'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.nomeLinha}>
+              <Text style={styles.nomePrincipal}>{nomeUsuario}</Text>
+              <TouchableOpacity
+                style={styles.btnEditarNome}
+                onPress={() => {
+                  setNovoNomeInput(nomeUsuario);
+                  setEditandoNome(true);
+                }}
+              >
+                <Text style={styles.txtBtnEditarNome}>Editar</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <Text style={styles.emailUsuario}>{usuario.email}</Text>
+        </View>
+
+        {/* Resumo da Estante */}
+        <View style={styles.statsCard}>
+          <View style={styles.statItem}>
+            <Text style={styles.statNumero}>{stats.total}</Text>
+            <Text style={styles.statLabel}>Na Estante</Text>
           </View>
 
-          <View style={styles.metricaBox}>
-            <Text style={styles.numero}>{paginasLidas}</Text>
-            <Text style={styles.rotulo}>Páginas Lidas</Text>
+          <View style={styles.statDivisor} />
+
+          <View style={styles.statItem}>
+            <Text style={styles.statNumero}>{stats.lendo}</Text>
+            <Text style={styles.statLabel}>Lendo</Text>
+          </View>
+
+          <View style={styles.statDivisor} />
+
+          <View style={styles.statItem}>
+            <Text style={styles.statNumero}>{stats.concluidos}</Text>
+            <Text style={styles.statLabel}>Concluídos</Text>
           </View>
         </View>
 
-        <TouchableOpacity style={styles.botaoSair} onPress={sair}>
-          <Text style={styles.textoSair}>Sair</Text>
+        {/* Botão Sair */}
+        <TouchableOpacity
+          style={styles.btnSair}
+          activeOpacity={0.85}
+          onPress={handleSair}
+        >
+          <Text style={styles.txtBtnSair}>Sair da Conta</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
+
+      {/* ==========================================================
+          MODAL DE SELEÇÃO DE AVATAR
+         ========================================================== */}
+      <Modal
+        visible={modalAvatarAberto}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalAvatarAberto(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitulo}>Escolha seu Avatar</Text>
+              <TouchableOpacity onPress={() => setModalAvatarAberto(false)}>
+                <Text style={styles.modalFechar}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.gridAvatares}>
+              {AVATARES_PREDEFINIDOS.map((item) => {
+                const selecionado = !avatarFotoUrl && avatarId === item.id;
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[
+                      styles.itemAvatarGrid,
+                      selecionado && styles.itemAvatarGridAtivo,
+                    ]}
+                    disabled={salvando}
+                    onPress={() => selecionarAvatarPredefinido(item)}
+                  >
+                    <View
+                      style={[
+                        styles.miniCirculoAvatar,
+                        { backgroundColor: item.fundo, borderColor: item.borda },
+                      ]}
+                    >
+                      <Text style={styles.miniEmojiAvatar}>{item.emoji}</Text>
+                    </View>
+                    <Text style={styles.nomePresetAvatar} numberOfLines={1}>
+                      {item.nome}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <TouchableOpacity
+              style={styles.btnUploadFoto}
+              disabled={salvando}
+              onPress={escolherFotoDispositivo}
+            >
+              <Text style={styles.txtBtnUploadFoto}>
+                📷 Enviar foto do dispositivo
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FAF9F6' },
-  topoLaranja: { height: 150, backgroundColor: '#C85A28' },
-  conteudo: { alignItems: 'center', marginTop: -50, paddingHorizontal: 32 },
-  avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: '#F3C6B4',
+  centralizado: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 3,
-    borderColor: '#FFF',
-    marginBottom: 12,
+    backgroundColor: '#FAF9F6',
   },
-  nome: { fontSize: 22, fontWeight: 'bold', color: '#222' },
-  sub: { fontSize: 14, color: '#666', marginBottom: 32 },
-  metricas: { flexDirection: 'row', justifyContent: 'space-around', width: '100%', marginBottom: 48 },
-  metricaBox: { alignItems: 'center' },
-  numero: { fontSize: 22, fontWeight: 'bold', color: '#222' },
-  rotulo: { fontSize: 13, color: '#4A2C2A', marginTop: 4 },
-  botaoSair: {
-    width: '100%',
+  textoCarregando: { marginTop: 10, color: '#7A5C58', fontSize: 14 },
+  topBar: {
     backgroundColor: '#C85A28',
-    padding: 14,
-    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+  },
+  topBarTitulo: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  authScroll: { padding: 22, paddingBottom: 80 },
+  authTitulo: { fontSize: 24, fontWeight: '900', color: '#C85A28', marginTop: 10 },
+  authSubtitulo: { fontSize: 13, color: '#6E5B57', marginTop: 4, marginBottom: 18 },
+  label: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#3A2320',
+    marginBottom: 6,
+    marginTop: 10,
+  },
+  input: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#C85A28',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#2D1B18',
+  },
+  btnPrimario: {
+    backgroundColor: '#C85A28',
+    borderRadius: 10,
+    paddingVertical: 13,
+    alignItems: 'center',
+    marginTop: 22,
+  },
+  txtBtnPrimario: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  btnAlternarAuth: { alignItems: 'center', marginTop: 16, padding: 8 },
+  txtAlternarAuth: { color: '#C85A28', fontSize: 13, fontWeight: '700' },
+
+  perfilScroll: { paddingBottom: 90 },
+  perfilHeaderBg: {
+    backgroundColor: '#C85A28',
+    height: 130,
+    paddingTop: 14,
+    paddingHorizontal: 18,
+  },
+  avatarWrapper: { alignItems: 'center', marginTop: -58 },
+  avatarCirculo: {
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    borderWidth: 3,
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 4,
+    position: 'relative',
+  },
+  avatarImagem: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 56,
+  },
+  avatarEmoji: { fontSize: 52 },
+  badgeEditarAvatar: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#C85A28',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    justifyContent: 'center',
     alignItems: 'center',
   },
-  textoSair: { color: '#FFF', fontWeight: 'bold', fontSize: 16 },
+  txtBadgeAvatar: { color: '#FFFFFF', fontSize: 13, fontWeight: 'bold' },
+  btnTrocarAvatar: { marginTop: 8, paddingVertical: 2, paddingHorizontal: 10 },
+  txtTrocarAvatar: { color: '#C85A28', fontSize: 12, fontWeight: '700' },
+
+  infoUsuarioBox: {
+    alignItems: 'center',
+    paddingHorizontal: 22,
+    marginTop: 10,
+  },
+  nomeLinha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  nomePrincipal: {
+    fontSize: 21,
+    fontWeight: '800',
+    color: '#2D1B18',
+    textAlign: 'center',
+  },
+  btnEditarNome: {
+    backgroundColor: '#FDF2EC',
+    borderWidth: 1,
+    borderColor: '#C85A28',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  txtBtnEditarNome: { color: '#C85A28', fontSize: 11, fontWeight: '700' },
+  emailUsuario: { fontSize: 13, color: '#6E5B57', marginTop: 4 },
+
+  edicaoNomeBox: { width: '100%', maxWidth: 320, alignItems: 'center' },
+  inputEditarNome: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#C85A28',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 15,
+    color: '#2D1B18',
+    textAlign: 'center',
+  },
+  acoesNomeRow: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  btnCancelarMini: { paddingHorizontal: 14, paddingVertical: 6 },
+  txtCancelarMini: { color: '#7A5C58', fontSize: 12, fontWeight: '600' },
+  btnSalvarMini: {
+    backgroundColor: '#C85A28',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+  },
+  txtSalvarMini: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+
+  statsCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EFEAE6',
+    borderRadius: 14,
+    marginHorizontal: 22,
+    marginTop: 22,
+    paddingVertical: 16,
+    elevation: 2,
+  },
+  statItem: { alignItems: 'center', flex: 1 },
+  statNumero: { fontSize: 20, fontWeight: '900', color: '#C85A28' },
+  statLabel: { fontSize: 12, color: '#6E5B57', marginTop: 2, fontWeight: '600' },
+  statDivisor: { width: 1, height: 32, backgroundColor: '#EFEAE6' },
+
+  btnSair: {
+    marginHorizontal: 22,
+    marginTop: 26,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#C85A28',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  txtBtnSair: { color: '#C85A28', fontSize: 14, fontWeight: '700' },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(45, 27, 24, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FAF9F6',
+    borderRadius: 16,
+    padding: 18,
+    elevation: 6,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  modalTitulo: { fontSize: 17, fontWeight: '800', color: '#2D1B18' },
+  modalFechar: { fontSize: 18, color: '#7A5C58', padding: 4 },
+  gridAvatares: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  itemAvatarGrid: {
+    width: '22%',
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  itemAvatarGridAtivo: {
+    backgroundColor: '#FDF2EC',
+    borderColor: '#C85A28',
+  },
+  miniCirculoAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  miniEmojiAvatar: { fontSize: 26 },
+  nomePresetAvatar: { fontSize: 10, color: '#3A2320', fontWeight: '600' },
+  btnUploadFoto: {
+    marginTop: 16,
+    backgroundColor: '#C85A28',
+    borderRadius: 10,
+    paddingVertical: 11,
+    alignItems: 'center',
+  },
+  txtBtnUploadFoto: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 });
