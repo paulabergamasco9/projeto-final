@@ -25,7 +25,7 @@ const CATEGORIAS = [
   'História & Filosofia',
 ];
 
-function mostrarMensagem(titulo: string, mensagem: string) {
+function mostrarMensagem(titulo, mensagem) {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     window.alert(`${titulo}\n\n${mensagem}`);
   } else {
@@ -33,7 +33,7 @@ function mostrarMensagem(titulo: string, mensagem: string) {
   }
 }
 
-async function lerArquivoTextoComAcentos(file: File): Promise<string> {
+async function lerArquivoTextoComAcentos(file) {
   const buffer = await file.arrayBuffer();
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
@@ -53,9 +53,9 @@ export default function CadastrarLivroScreen() {
   const [sinopse, setSinopse] = useState('');
   const [adicionarNaEstante, setAdicionarNaEstante] = useState(true);
 
-  const [arquivoSelecionado, setArquivoSelecionado] = useState<File | null>(null);
-  const [tipoArquivo, setTipoArquivo] = useState<'TXT' | 'PDF' | null>(null);
-  const [textoExtraido, setTextoExtraido] = useState<string>('');
+  const [arquivoSelecionado, setArquivoSelecionado] = useState(null);
+  const [tipoArquivo, setTipoArquivo] = useState(null);
+  const [textoExtraido, setTextoExtraido] = useState('');
   const [salvando, setSalvando] = useState(false);
 
   function selecionarArquivoLivro() {
@@ -142,7 +142,7 @@ export default function CadastrarLivroScreen() {
         return;
       }
 
-      let urlPdfPublica: string | null = null;
+      let urlPdfPublica = null;
 
       if (arquivoSelecionado && tipoArquivo === 'PDF') {
         const nomeSeguro = arquivoSelecionado.name
@@ -217,8 +217,8 @@ export default function CadastrarLivroScreen() {
       removerArquivo();
 
       mostrarMensagem('Sucesso!', 'Livro cadastrado com sucesso!');
-      router.push('/(tabs)' as any);
-    } catch (e: any) {
+      router.push('/(tabs)');
+    } catch (e) {
       mostrarMensagem('Erro inesperado', e?.message || String(e));
     } finally {
       setSalvando(false);

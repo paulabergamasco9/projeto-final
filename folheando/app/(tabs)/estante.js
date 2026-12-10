@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -16,177 +16,74 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
-const LOGO_FOLHEANDO = require('../../assets/images/logo-folheando.png');
+const FILTROS_STATUS = ['Todos', 'Lendo', 'Quero Ler', 'Concluídos'];
 
-type LivroCatalogo = {
-  id: string;
-  titulo: string;
-  autor: string;
-  categoria: string;
-  capa: string | null;
-  sinopse: string;
-  paginas: number;
-  paginaWiki?: string;
-  urlTxtGutenberg?: string;
-  textoImportado?: string;
-  arquivoUrl?: string;
-};
-
-type RegistroEstante = {
-  estanteId: string;
-  livroId: string;
-  paginaAtual: number;
-  status: string;
-};
-
-const CATEGORIAS = [
-  'Todos',
-  'Romance',
-  'Contos & Crônicas',
-  'Clássicos',
-  'Poesia',
-  'História & Filosofia',
-];
-
-const LIVROS_COMPLETOS_PT: LivroCatalogo[] = [
-  {
-    id: 'wiki-dom-casmurro',
-    titulo: 'Dom Casmurro',
-    autor: 'Machado de Assis',
-    categoria: 'Romance',
-    capa: 'https://covers.openlibrary.org/b/title/Dom%20Casmurro-L.jpg',
+const MAPA_CLASSICOS_WIKI = {
+  'dom casmurro': {
+    paginaWiki: 'Dom Casmurro',
     sinopse:
       'Bento Santiago narra sua juventude e o casamento com Capitu, construindo um dos maiores enigmas literários da língua portuguesa.',
-    paginas: 256,
-    paginaWiki: 'Dom Casmurro',
   },
-  {
-    id: 'wiki-bras-cubas',
-    titulo: 'Memórias Póstumas de Brás Cubas',
-    autor: 'Machado de Assis',
-    categoria: 'Clássicos',
-    capa: 'https://covers.openlibrary.org/b/title/Memorias%20Postumas%20de%20Bras%20Cubas-L.jpg',
+  'memórias póstumas de brás cubas': {
+    paginaWiki: 'Memórias Póstumas de Brás Cubas',
     sinopse:
       'Narrado por um defunto-autor, o romance inaugura o Realismo no Brasil com humor fino, ironia e crítica social.',
-    paginas: 240,
-    paginaWiki: 'Memórias Póstumas de Brás Cubas',
   },
-  {
-    id: 'wiki-cortico',
-    titulo: 'O Cortiço',
-    autor: 'Aluísio Azevedo',
-    categoria: 'Romance',
-    capa: 'https://covers.openlibrary.org/b/title/O%20Cortico-L.jpg',
+  'o cortiço': {
+    paginaWiki: 'O Cortiço',
     sinopse:
       'Obra-prima do Naturalismo brasileiro que retrata a vida coletiva, as ambições e as paixões em uma habitação popular carioca.',
-    paginas: 264,
-    paginaWiki: 'O Cortiço',
   },
-  {
-    id: 'wiki-quincas-borba',
-    titulo: 'Quincas Borba',
-    autor: 'Machado de Assis',
-    categoria: 'Clássicos',
-    capa: 'https://covers.openlibrary.org/b/title/Quincas%20Borba-L.jpg',
+  'quincas borba': {
+    paginaWiki: 'Quincas Borba',
     sinopse:
       'Rubião herda a fortuna e o cachorro do filósofo Quincas Borba, mudando-se para o Rio de Janeiro onde enfrenta a ambição da alta sociedade.',
-    paginas: 272,
-    paginaWiki: 'Quincas Borba',
   },
-  {
-    id: 'wiki-iracema',
-    titulo: 'Iracema',
-    autor: 'José de Alencar',
-    categoria: 'Romance',
-    capa: 'https://covers.openlibrary.org/b/title/Iracema-L.jpg',
+  iracema: {
+    paginaWiki: 'Iracema',
     sinopse:
       'Lenda poética do Ceará sobre o encontro entre a índia tabajara Iracema e o guerreiro português Martim.',
-    paginas: 136,
-    paginaWiki: 'Iracema',
   },
-  {
-    id: 'wiki-alienista',
-    titulo: 'O Alienista',
-    autor: 'Machado de Assis',
-    categoria: 'Contos & Crônicas',
-    capa: 'https://covers.openlibrary.org/b/title/O%20Alienista-L.jpg',
+  'o alienista': {
+    paginaWiki: 'O Alienista',
     sinopse:
       'O Dr. Simão Bacamarte funda a Casa Verde em Itaguaí para estudar a mente humana e acaba internando quase toda a cidade.',
-    paginas: 112,
-    paginaWiki: 'O Alienista',
   },
-  {
-    id: 'wiki-moreninha',
-    titulo: 'A Moreninha',
-    autor: 'Joaquim Manuel de Macedo',
-    categoria: 'Romance',
-    capa: 'https://covers.openlibrary.org/b/title/A%20Moreninha-L.jpg',
+  'a moreninha': {
+    paginaWiki: 'A Moreninha',
     sinopse:
       'Durante um feriado na ilha de Paquetá, o estudante Augusto faz uma aposta sobre o amor que muda sua vida ao conhecer Carolina.',
-    paginas: 192,
-    paginaWiki: 'A Moreninha',
   },
-  {
-    id: 'wiki-senhora',
-    titulo: 'Senhora',
-    autor: 'José de Alencar',
-    categoria: 'Romance',
-    capa: 'https://covers.openlibrary.org/b/title/Senhora-L.jpg',
+  senhora: {
+    paginaWiki: 'Senhora',
     sinopse:
       'Após enriquecer repentinamente, Aurélia Camargo decide comprar o casamento com Fernando Seixas, o homem que a havia abandonado por interesse.',
-    paginas: 280,
-    paginaWiki: 'Senhora',
   },
-  {
-    id: 'wiki-ateneu',
-    titulo: 'O Ateneu',
-    autor: 'Raul Pompeia',
-    categoria: 'Clássicos',
-    capa: 'https://covers.openlibrary.org/b/title/O%20Ateneu-L.jpg',
+  'o ateneu': {
+    paginaWiki: 'O Ateneu',
     sinopse:
       'Sérgio relembra sua adolescência em um rígido internato carioca dirigido pelo autoritário Aristarco.',
-    paginas: 224,
-    paginaWiki: 'O Ateneu',
   },
-  {
-    id: 'wiki-triste-fim',
-    titulo: 'Triste Fim de Policarpo Quaresma',
-    autor: 'Lima Barreto',
-    categoria: 'Clássicos',
-    capa: 'https://covers.openlibrary.org/b/title/Triste%20Fim%20de%20Policarpo%20Quaresma-L.jpg',
+  'triste fim de policarpo quaresma': {
+    paginaWiki: 'Triste Fim de Policarpo Quaresma',
     sinopse:
       'O idealista major Policarpo Quaresma dedica a vida ao amor pelo Brasil, mas enfrenta a incompreensão e a burocracia do país.',
-    paginas: 248,
-    paginaWiki: 'Triste Fim de Policarpo Quaresma',
   },
-  {
-    id: 'wiki-escrava-isaura',
-    titulo: 'A Escrava Isaura',
-    autor: 'Bernardo Guimarães',
-    categoria: 'Romance',
-    capa: 'https://covers.openlibrary.org/b/title/A%20Escrava%20Isaura-L.jpg',
+  'a escrava isaura': {
+    paginaWiki: 'A Escrava Isaura',
     sinopse:
       'A história de Isaura, jovem educada na fazenda de Leôncio que luta por sua liberdade e dignidade no Brasil imperial.',
-    paginas: 208,
-    paginaWiki: 'A Escrava Isaura',
   },
-  {
-    id: 'wiki-primo-basilio',
-    titulo: 'O Primo Basílio',
-    autor: 'Eça de Queirós',
-    categoria: 'Romance',
-    capa: 'https://covers.openlibrary.org/b/title/O%20Primo%20Basilio-L.jpg',
+  'o primo basílio': {
+    paginaWiki: 'O Primo Basílio',
     sinopse:
       'Em Lisboa, a rotina burguesa de Luísa é abalada pela chegada de seu primo Basílio e pela chantagem da criada Juliana.',
-    paginas: 384,
-    paginaWiki: 'O Primo Basílio',
   },
-];
+};
 
-const LIVROS_POR_PAGINA = 6;
 const CARACTERES_POR_PAGINA_LEITOR = 1300;
 
-function mostrarMensagem(titulo: string, mensagem: string) {
+function mostrarMensagem(titulo, mensagem) {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     window.alert(`${titulo}\n\n${mensagem}`);
   } else {
@@ -194,11 +91,7 @@ function mostrarMensagem(titulo: string, mensagem: string) {
   }
 }
 
-function chaveLivro(titulo: string, autor: string): string {
-  return `${titulo.trim().toLowerCase()}::${autor.trim().toLowerCase()}`;
-}
-
-function limparHtmlWiki(html: string): string {
+function limparHtmlWiki(html) {
   return html
     .replace(/<style[\s\S]*?<\/style>/gi, '')
     .replace(/<script[\s\S]*?<\/script>/gi, '')
@@ -224,7 +117,7 @@ function limparHtmlWiki(html: string): string {
     .trim();
 }
 
-function limparTextoGutenberg(bruto: string): string {
+function limparTextoGutenberg(bruto) {
   let texto = bruto.replace(/\r\n/g, '\n');
   const inicioMatch = texto.match(
     /\*\*\*\s*START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[\s\S]*?\*\*\*/i
@@ -242,14 +135,14 @@ function limparTextoGutenberg(bruto: string): string {
 }
 
 function dividirTextoEmPaginas(
-  texto: string,
+  texto,
   tamanhoPagina = CARACTERES_POR_PAGINA_LEITOR
-): string[] {
+) {
   const limpo = texto.trim();
   if (!limpo) return [''];
   if (limpo.length <= tamanhoPagina) return [limpo];
 
-  const paginas: string[] = [];
+  const paginas = [];
   let inicio = 0;
 
   while (inicio < limpo.length) {
@@ -280,275 +173,135 @@ function dividirTextoEmPaginas(
   return paginas.length > 0 ? paginas : [limpo];
 }
 
-function classificarCategoriaGutendex(subjects: string[] = []): string {
-  const texto = subjects.join(' ').toLowerCase();
-  if (texto.includes('poetry') || texto.includes('poesia')) return 'Poesia';
-  if (texto.includes('short stories') || texto.includes('contos'))
-    return 'Contos & Crônicas';
-  if (texto.includes('history') || texto.includes('philosophy'))
-    return 'História & Filosofia';
-  if (texto.includes('fiction') || texto.includes('romance')) return 'Romance';
-  return 'Clássicos';
+function normalizarStatusExibicao(status) {
+  if (status === 'Concluido' || status === 'Concluído') return 'Concluído';
+  if (status === 'Quero Ler') return 'Quero Ler';
+  return 'Lendo';
 }
 
-function mapearGutendex(item: any): LivroCatalogo | null {
-  const formats = item?.formats || {};
-  const urlTxt =
-    formats['text/plain; charset=utf-8'] ||
-    formats['text/plain; charset=us-ascii'] ||
-    formats['text/plain'];
-
-  if (!urlTxt) return null;
-
-  const autorBruto = item?.authors?.[0]?.name || 'Autor não informado';
-  const autorFormatado = autorBruto.includes(',')
-    ? autorBruto
-        .split(',')
-        .map((p: string) => p.trim())
-        .reverse()
-        .join(' ')
-    : autorBruto;
-
-  const categoria = classificarCategoriaGutendex(item?.subjects);
-
-  return {
-    id: `gut-${item.id}`,
-    titulo: String(item.title || '').trim(),
-    autor: autorFormatado,
-    categoria,
-    capa: formats['image/jpeg'] || null,
-    sinopse:
-      (Array.isArray(item.summaries) && item.summaries[0]) ||
-      `Obra integral em português de ${autorFormatado}, disponível gratuitamente pelo Projeto Gutenberg.`,
-    paginas: 220,
-    urlTxtGutenberg: urlTxt,
-  };
-}
-
-export default function ExplorarScreen() {
+export default function EstanteScreen() {
   const router = useRouter();
-  const [livrosSupabase, setLivrosSupabase] = useState<LivroCatalogo[]>([]);
-  const [livrosGutendex, setLivrosGutendex] = useState<LivroCatalogo[]>([]);
-  const [livros, setLivros] = useState<LivroCatalogo[]>(LIVROS_COMPLETOS_PT);
-  const [paginaCatalogo, setPaginaCatalogo] = useState<number>(1);
+  const [carregando, setCarregando] = useState(true);
+  const [naoLogado, setNaoLogado] = useState(false);
+  const [livrosEstante, setLivrosEstante] = useState([]);
+  const [filtroAtivo, setFiltroAtivo] = useState('Todos');
   const [busca, setBusca] = useState('');
-  const [categoriaAtiva, setCategoriaAtiva] = useState('Todos');
-  const [carregando, setCarregando] = useState(false);
 
-  const [mapaEstante, setMapaEstante] = useState<Record<string, RegistroEstante>>({});
-  const [salvandoEstante, setSalvandoEstante] = useState(false);
-
-  const [livroSelecionado, setLivroSelecionado] = useState<LivroCatalogo | null>(null);
-  const [paginaAtual, setPaginaAtual] = useState<number>(1);
-  const [notas, setNotas] = useState<string[]>([]);
+  const [livroSelecionado, setLivroSelecionado] = useState(null);
+  const [removendo, setRemovendo] = useState(false);
+  const [notas, setNotas] = useState([]);
   const [mostrandoInputNota, setMostrandoInputNota] = useState(false);
   const [textoNovaNota, setTextoNovaNota] = useState('');
 
   const [lendoNoApp, setLendoNoApp] = useState(false);
   const [carregandoTexto, setCarregandoTexto] = useState(false);
   const [textoLeitor, setTextoLeitor] = useState('');
-  const [paginaLeitor, setPaginaLeitor] = useState<number>(0);
+  const [paginaLeitor, setPaginaLeitor] = useState(0);
   const [tamanhoFonte, setTamanhoFonte] = useState(16);
 
-  const leitorScrollRef = useRef<ScrollView | null>(null);
-  const catalogoListRef = useRef<FlatList<LivroCatalogo> | null>(null);
-
-  const catalogoCompleto = useMemo(() => {
-    const vistos = new Set<string>();
-    const combinado: LivroCatalogo[] = [];
-
-    for (const item of [...livrosSupabase, ...LIVROS_COMPLETOS_PT, ...livrosGutendex]) {
-      const chave = item.titulo.toLowerCase().trim();
-      if (!chave || vistos.has(chave)) continue;
-      vistos.add(chave);
-      combinado.push(item);
-    }
-
-    return combinado;
-  }, [livrosSupabase, livrosGutendex]);
-
-  const totalPaginasCatalogo = Math.max(1, Math.ceil(livros.length / LIVROS_POR_PAGINA));
-  const livrosDaPaginaAtual = useMemo(() => {
-    const inicio = (paginaCatalogo - 1) * LIVROS_POR_PAGINA;
-    return livros.slice(inicio, inicio + LIVROS_POR_PAGINA);
-  }, [livros, paginaCatalogo]);
+  const leitorScrollRef = useRef(null);
 
   const paginasDoLeitor = useMemo(
     () => dividirTextoEmPaginas(textoLeitor, CARACTERES_POR_PAGINA_LEITOR),
     [textoLeitor]
   );
 
-  useEffect(() => {
-    carregarAcervoGutendexPt();
-  }, []);
-
-  useEffect(() => {
-    if (busca.trim()) return;
-    if (categoriaAtiva === 'Todos') {
-      setLivros(catalogoCompleto);
-    } else {
-      setLivros(catalogoCompleto.filter((l) => l.categoria === categoriaAtiva));
-    }
-  }, [catalogoCompleto, categoriaAtiva]);
-
   useFocusEffect(
     useCallback(() => {
-      carregarLivrosCadastradosSupabase();
-      sincronizarEstanteSupabase();
+      carregarEstante();
     }, [])
   );
 
-  async function carregarLivrosCadastradosSupabase() {
-    try {
-      const { data: dadosDb } = await supabase.from('livros').select('*');
-      if (!dadosDb) return;
-
-      const mapeados: LivroCatalogo[] = dadosDb
-        .filter((d: any) => d.conteudo_texto || d.arquivo_url || d.user_id)
-        .reverse()
-        .map((d: any) => ({
-          id: `db-${d.id}`,
-          titulo: d.titulo,
-          autor: d.autor,
-          categoria: d.categoria || 'Clássicos',
-          capa: d.capa_url || null,
-          sinopse: d.sinopse || 'Livro cadastrado no Folheando.',
-          paginas: d.total_paginas || 200,
-          textoImportado: d.conteudo_texto || undefined,
-          arquivoUrl: d.arquivo_url || undefined,
-        }));
-
-      setLivrosSupabase(mapeados);
-    } catch {
-    }
-  }
-
-  async function carregarAcervoGutendexPt() {
-    try {
-      const res = await fetch('https://gutendex.com/books?languages=pt');
-      if (!res.ok) return;
-      const data = await res.json();
-      const results: any[] = data?.results || [];
-
-      const extras: LivroCatalogo[] = [];
-      for (const item of results) {
-        const mapeado = mapearGutendex(item);
-        if (mapeado) extras.push(mapeado);
-      }
-
-      setLivrosGutendex(extras);
-    } catch {
-
-    }
-  }
-
-  async function sincronizarEstanteSupabase() {
+  async function carregarEstante() {
+    setCarregando(true);
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) return;
 
-      const { data } = await supabase
+      if (!user) {
+        setNaoLogado(true);
+        setLivrosEstante([]);
+        return;
+      }
+
+      setNaoLogado(false);
+
+      const { data, error } = await supabase
         .from('estante')
-        .select('id, livro_id, pagina_atual, status, livros(id, titulo, autor)')
-        .eq('user_id', user.id);
+        .select('id, livro_id, pagina_atual, status, atualizado_em, livros(*)')
+        .eq('user_id', user.id)
+        .order('atualizado_em', { ascending: false });
 
-      if (!data) return;
+      if (error || !data) {
+        setLivrosEstante([]);
+        return;
+      }
 
-      const novoMapa: Record<string, RegistroEstante> = {};
-      for (const item of data as any[]) {
-        if (item?.livros?.titulo) {
-          const chave = chaveLivro(item.livros.titulo, item.livros.autor || '');
-          novoMapa[chave] = {
+      const mapeados = data
+        .filter((item) => item?.livros)
+        .map((item) => {
+          const l = item.livros;
+          const chaveTitulo = String(l.titulo || '').trim().toLowerCase();
+          const classico = MAPA_CLASSICOS_WIKI[chaveTitulo];
+
+          return {
             estanteId: item.id,
             livroId: item.livro_id,
+            titulo: l.titulo || 'Livro sem título',
+            autor: l.autor || 'Autor não informado',
+            categoria: l.categoria || 'Clássicos',
+            capa: l.capa_url || null,
+            sinopse:
+              l.sinopse ||
+              classico?.sinopse ||
+              'Livro salvo na sua estante do Folheando.',
+            paginas: l.total_paginas || 200,
             paginaAtual: item.pagina_atual || 1,
             status: item.status || 'Lendo',
+            paginaWiki: classico?.paginaWiki,
+            textoImportado: l.conteudo_texto || undefined,
+            arquivoUrl: l.arquivo_url || undefined,
           };
-        }
-      }
-      setMapaEstante(novoMapa);
-    } catch {
-    }
-  }
+        });
 
-  function filtrarPorCategoria(cat: string) {
-    setCategoriaAtiva(cat);
-    setBusca('');
-    setPaginaCatalogo(1);
-    if (cat === 'Todos') {
-      setLivros(catalogoCompleto);
-    } else {
-      setLivros(catalogoCompleto.filter((l) => l.categoria === cat));
-    }
-  }
-
-  async function handlePesquisar() {
-    const termo = busca.trim();
-    if (!termo) {
-      filtrarPorCategoria('Todos');
-      return;
-    }
-
-    setCategoriaAtiva('');
-    setPaginaCatalogo(1);
-    setCarregando(true);
-
-    const locais = catalogoCompleto.filter(
-      (l) =>
-        l.titulo.toLowerCase().includes(termo.toLowerCase()) ||
-        l.autor.toLowerCase().includes(termo.toLowerCase())
-    );
-
-    try {
-      const res = await fetch(
-        `https://gutendex.com/books?languages=pt&search=${encodeURIComponent(termo)}`
-      );
-      const data = await res.json();
-      const results: any[] = data?.results || [];
-
-      const vistos = new Set(locais.map((l) => l.titulo.toLowerCase().trim()));
-      const externos: LivroCatalogo[] = [];
-
-      for (const item of results) {
-        const mapeado = mapearGutendex(item);
-        if (!mapeado) continue;
-        const chave = mapeado.titulo.toLowerCase();
-        if (vistos.has(chave)) continue;
-        vistos.add(chave);
-        externos.push(mapeado);
-      }
-
-      setLivros([...locais, ...externos]);
-    } catch {
-      setLivros(locais);
+      setLivrosEstante(mapeados);
     } finally {
       setCarregando(false);
     }
   }
 
-  function irParaPaginaCatalogo(novaPagina: number) {
-    const destino = Math.min(Math.max(1, novaPagina), totalPaginasCatalogo);
-    setPaginaCatalogo(destino);
-    catalogoListRef.current?.scrollToOffset({ offset: 0, animated: true });
-  }
+  const livrosFiltrados = useMemo(() => {
+    return livrosEstante.filter((livro) => {
+      const statusNorm = normalizarStatusExibicao(livro.status);
+      const passaStatus =
+        filtroAtivo === 'Todos' ||
+        (filtroAtivo === 'Concluídos' && statusNorm === 'Concluído') ||
+        statusNorm === filtroAtivo;
 
-  function abrirDetalhes(livro: LivroCatalogo) {
-    const chave = chaveLivro(livro.titulo, livro.autor);
-    const registro = mapaEstante[chave];
+      if (!passaStatus) return false;
 
+      const termo = busca.trim().toLowerCase();
+      if (!termo) return true;
+
+      return (
+        livro.titulo.toLowerCase().includes(termo) ||
+        livro.autor.toLowerCase().includes(termo)
+      );
+    });
+  }, [livrosEstante, filtroAtivo, busca]);
+
+  function abrirLivro(livro) {
     setLivroSelecionado(livro);
     setLendoNoApp(false);
     setTextoLeitor('');
     setPaginaLeitor(0);
-    setPaginaAtual(registro?.paginaAtual || 1);
     setNotas([]);
     setMostrandoInputNota(false);
     setTextoNovaNota('');
   }
 
-  async function carregarLivroWikisource(paginaWiki: string): Promise<string> {
+  async function carregarLivroWikisource(paginaWiki) {
     const url = `https://pt.wikisource.org/w/api.php?action=parse&page=${encodeURIComponent(
       paginaWiki
     )}&redirects=1&prop=text|links&format=json&origin=*`;
@@ -557,9 +310,9 @@ export default function ExplorarScreen() {
 
     const tituloResolvido = data?.parse?.title || paginaWiki;
     const base = tituloResolvido.split('/')[0];
-    const links: string[] = (data?.parse?.links || [])
-      .filter((l: any) => l.ns === 0 && l.exists !== undefined)
-      .map((l: any) => l['*']);
+    const links = (data?.parse?.links || [])
+      .filter((l) => l.ns === 0 && l.exists !== undefined)
+      .map((l) => l['*']);
 
     const subpaginas = Array.from(new Set(links)).filter(
       (t) =>
@@ -587,28 +340,54 @@ export default function ExplorarScreen() {
     return limparHtmlWiki(data?.parse?.text?.['*'] || '');
   }
 
-  async function carregarLivroGutenberg(urlTxt: string): Promise<string> {
+  async function buscarTextoGutendex(titulo, autor) {
+    const query = encodeURIComponent(`${titulo} ${autor}`.trim());
+    const res = await fetch(`https://gutendex.com/books?languages=pt&search=${query}`);
+    if (!res.ok) return '';
+
+    const data = await res.json();
+    const item = data?.results?.[0];
+    const formats = item?.formats || {};
+    const urlTxt =
+      formats['text/plain; charset=utf-8'] ||
+      formats['text/plain; charset=us-ascii'] ||
+      formats['text/plain'];
+
+    if (!urlTxt) return '';
+
     try {
-      const res = await fetch(urlTxt);
-      if (res.ok) {
-        const bruto = await res.text();
-        return limparTextoGutenberg(bruto);
+      const txtRes = await fetch(urlTxt);
+      if (txtRes.ok) {
+        return limparTextoGutenberg(await txtRes.text());
       }
     } catch {
-  
+      // Fallback via backend/proxy caso haja bloqueio CORS no navegador
+    }
+
+    if (Platform.OS === 'web') {
+      try {
+        const apiRes = await fetch(
+          `/api/livro-texto?url=${encodeURIComponent(urlTxt)}`
+        );
+        if (apiRes.ok) {
+          return limparTextoGutenberg(await apiRes.text());
+        }
+      } catch {
+        // Fallback para proxy externo caso a rota de API não esteja disponível
+      }
     }
 
     const proxyRes = await fetch(
       `https://api.allorigins.win/raw?url=${encodeURIComponent(urlTxt)}`
     );
     if (proxyRes.ok) {
-      const brutoProxy = await proxyRes.text();
-      return limparTextoGutenberg(brutoProxy);
+      return limparTextoGutenberg(await proxyRes.text());
     }
+
     return '';
   }
 
-  function abrirPdfExterno(url: string) {
+  function abrirPdfExterno(url) {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.open(url, '_blank', 'noopener,noreferrer');
     } else {
@@ -616,7 +395,7 @@ export default function ExplorarScreen() {
     }
   }
 
-  async function abrirLeitorNoApp(livro: LivroCatalogo) {
+  async function abrirLeitorNoApp(livro) {
     setLendoNoApp(true);
     setPaginaLeitor(0);
 
@@ -638,8 +417,8 @@ export default function ExplorarScreen() {
       let conteudo = '';
       if (livro.paginaWiki) {
         conteudo = await carregarLivroWikisource(livro.paginaWiki);
-      } else if (livro.urlTxtGutenberg) {
-        conteudo = await carregarLivroGutenberg(livro.urlTxtGutenberg);
+      } else {
+        conteudo = await buscarTextoGutendex(livro.titulo, livro.autor);
       }
 
       if (conteudo && conteudo.length > 200) {
@@ -674,16 +453,15 @@ export default function ExplorarScreen() {
       const conteudo = await file.text();
       if (!conteudo.trim()) return;
 
-      const atualizado: LivroCatalogo = {
+      const atualizado = {
         ...livroSelecionado,
         textoImportado: conteudo,
       };
       setLivroSelecionado(atualizado);
-      setLivrosSupabase((prev) =>
-        prev.map((item) => (item.id === atualizado.id ? atualizado : item))
-      );
-      setLivros((prev) =>
-        prev.map((item) => (item.id === atualizado.id ? atualizado : item))
+      setLivrosEstante((prev) =>
+        prev.map((item) =>
+          item.estanteId === atualizado.estanteId ? atualizado : item
+        )
       );
       setTextoLeitor(conteudo);
       setPaginaLeitor(0);
@@ -705,174 +483,59 @@ export default function ExplorarScreen() {
     }
   }
 
-  async function alternarEstante(livro: LivroCatalogo) {
-    if (!livro || salvandoEstante) return;
-    setSalvandoEstante(true);
-
-    try {
-      const {
-        data: { user },
-        error: erroAuth,
-      } = await supabase.auth.getUser();
-
-      if (erroAuth || !user) {
-        mostrarMensagem(
-          'Login necessário',
-          'Entre na sua conta na aba Perfil antes de adicionar livros à Estante.'
-        );
-        return;
-      }
-
-      let { data: livroDb } = await supabase
-        .from('livros')
-        .select('id')
-        .eq('titulo', livro.titulo)
-        .eq('autor', livro.autor)
-        .maybeSingle();
-
-      if (!livroDb) {
-        let { data: criado, error: erroLivro } = await supabase
-          .from('livros')
-          .insert({
-            titulo: livro.titulo,
-            autor: livro.autor,
-            capa_url: livro.capa,
-            total_paginas: livro.paginas || 200,
-          })
-          .select('id')
-          .single();
-
-        if (erroLivro) {
-          const tentativaCompleta = await supabase
-            .from('livros')
-            .insert({
-              titulo: livro.titulo,
-              autor: livro.autor,
-              capa_url: livro.capa,
-              total_paginas: livro.paginas || 200,
-              categoria: livro.categoria || 'Clássicos',
-              sinopse: livro.sinopse || '',
-              user_id: user.id,
-            })
-            .select('id')
-            .single();
-
-          criado = tentativaCompleta.data;
-          erroLivro = tentativaCompleta.error;
-        }
-
-        if (erroLivro || !criado) {
-          mostrarMensagem(
-            'Erro ao cadastrar livro',
-            erroLivro?.message || 'Não foi possível salvar o livro no Supabase.'
-          );
-          return;
-        }
-        livroDb = criado;
-      }
-
-      const chave = chaveLivro(livro.titulo, livro.autor);
-
-      const { data: jaExiste, error: erroBusca } = await supabase
-        .from('estante')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('livro_id', livroDb.id)
-        .maybeSingle();
-
-      if (erroBusca) {
-        mostrarMensagem('Erro ao consultar estante', erroBusca.message);
-        return;
-      }
-
-      if (jaExiste) {
-        const { error: erroDelete } = await supabase
-          .from('estante')
-          .delete()
-          .eq('id', jaExiste.id);
-
-        if (erroDelete) {
-          mostrarMensagem('Erro ao remover', erroDelete.message);
-          return;
-        }
-
-        setMapaEstante((prev) => {
-          const copia = { ...prev };
-          delete copia[chave];
-          return copia;
-        });
-        mostrarMensagem('Removido', `"${livro.titulo}" foi removido da sua Estante.`);
-        return;
-      }
-
-      const pagInicial = Math.min(Math.max(1, paginaAtual), livro.paginas || 200);
-      const { data: novoRegistro, error: erroEstante } = await supabase
-        .from('estante')
-        .insert({
-          user_id: user.id,
-          livro_id: livroDb.id,
-          pagina_atual: pagInicial,
-          status: 'Lendo',
-          atualizado_em: new Date().toISOString(),
-        })
-        .select('id, livro_id, pagina_atual, status')
-        .single();
-
-      if (erroEstante || !novoRegistro) {
-        mostrarMensagem(
-          'Erro ao adicionar na estante',
-          erroEstante?.message || 'Não foi possível salvar na estante.'
-        );
-        return;
-      }
-
-      setMapaEstante((prev) => ({
-        ...prev,
-        [chave]: {
-          estanteId: novoRegistro.id,
-          livroId: novoRegistro.livro_id,
-          paginaAtual: novoRegistro.pagina_atual,
-          status: novoRegistro.status,
-        },
-      }));
-
-      mostrarMensagem('Adicionado!', `"${livro.titulo}" foi salvo na sua Estante!`);
-    } catch (e: any) {
-      mostrarMensagem('Erro inesperado', e?.message || String(e));
-    } finally {
-      setSalvandoEstante(false);
-    }
-  }
-
-  async function atualizarPaginaLivro(novaPag: number) {
-    setPaginaAtual(novaPag);
+  async function atualizarPaginaLivro(novaPag) {
     if (!livroSelecionado) return;
 
-    const chave = chaveLivro(livroSelecionado.titulo, livroSelecionado.autor);
-    const registro = mapaEstante[chave];
-    if (!registro) return;
-
     const total = livroSelecionado.paginas || 200;
+    const paginaLimitada = Math.min(Math.max(1, novaPag), total);
     const statusAtualizado =
-      novaPag === 0 ? 'Quero Ler' : novaPag >= total ? 'Concluido' : 'Lendo';
+      paginaLimitada >= total ? 'Concluido' : 'Lendo';
+
+    const atualizado = {
+      ...livroSelecionado,
+      paginaAtual: paginaLimitada,
+      status: statusAtualizado,
+    };
+
+    setLivroSelecionado(atualizado);
+    setLivrosEstante((prev) =>
+      prev.map((item) =>
+        item.estanteId === atualizado.estanteId ? atualizado : item
+      )
+    );
 
     await supabase
       .from('estante')
       .update({
-        pagina_atual: Math.min(novaPag, total),
+        pagina_atual: paginaLimitada,
         status: statusAtualizado,
         atualizado_em: new Date().toISOString(),
       })
-      .eq('id', registro.estanteId);
+      .eq('id', livroSelecionado.estanteId);
+  }
 
-    setMapaEstante((prev) => ({
-      ...prev,
-      [chave]: {
-        ...registro,
-        paginaAtual: Math.min(novaPag, total),
-        status: statusAtualizado,
-      },
-    }));
+  async function removerDaEstante(livro) {
+    if (removendo) return;
+    setRemovendo(true);
+    try {
+      const { error } = await supabase
+        .from('estante')
+        .delete()
+        .eq('id', livro.estanteId);
+
+      if (error) {
+        mostrarMensagem('Erro ao remover', error.message);
+        return;
+      }
+
+      setLivrosEstante((prev) =>
+        prev.filter((item) => item.estanteId !== livro.estanteId)
+      );
+      setLivroSelecionado(null);
+      mostrarMensagem('Removido', `"${livro.titulo}" foi removido da sua Estante.`);
+    } finally {
+      setRemovendo(false);
+    }
   }
 
   function salvarNota() {
@@ -882,7 +545,7 @@ export default function ExplorarScreen() {
     setMostrandoInputNota(false);
   }
 
-  function excluirNota(index: number) {
+  function excluirNota(index) {
     setNotas((prev) => prev.filter((_, idx) => idx !== index));
   }
 
@@ -907,7 +570,7 @@ export default function ExplorarScreen() {
           {livroSelecionado.arquivoUrl ? (
             <TouchableOpacity
               style={styles.leitorBtnBaixar}
-              onPress={() => abrirPdfExterno(livroSelecionado.arquivoUrl!)}
+              onPress={() => abrirPdfExterno(livroSelecionado.arquivoUrl)}
             >
               <Text style={styles.leitorTxtBaixar}>Abrir PDF</Text>
             </TouchableOpacity>
@@ -993,11 +656,12 @@ export default function ExplorarScreen() {
   }
 
   if (livroSelecionado) {
-    const chaveAtual = chaveLivro(livroSelecionado.titulo, livroSelecionado.autor);
-    const adicionado = !!mapaEstante[chaveAtual];
     const progressoPercent = Math.min(
       100,
-      Math.max(4, Math.round((paginaAtual / livroSelecionado.paginas) * 100))
+      Math.max(
+        4,
+        Math.round((livroSelecionado.paginaAtual / livroSelecionado.paginas) * 100)
+      )
     );
 
     return (
@@ -1048,7 +712,7 @@ export default function ExplorarScreen() {
 
               <View style={styles.tagGratuito}>
                 <Text style={styles.textoTagGratuito}>
-                  {livroSelecionado.arquivoUrl ? '✓ PDF Anexado' : '✓ Livro Completo'}
+                  {normalizarStatusExibicao(livroSelecionado.status)}
                 </Text>
               </View>
             </View>
@@ -1065,22 +729,13 @@ export default function ExplorarScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.botaoEstante, adicionado && styles.botaoEstanteAtivo]}
+                style={styles.botaoEstanteAtivo}
                 activeOpacity={0.85}
-                disabled={salvandoEstante}
-                onPress={() => alternarEstante(livroSelecionado)}
+                disabled={removendo}
+                onPress={() => removerDaEstante(livroSelecionado)}
               >
-                <Text
-                  style={[
-                    styles.textoBotaoEstante,
-                    adicionado && styles.textoBotaoEstanteAtivo,
-                  ]}
-                >
-                  {salvandoEstante
-                    ? 'Salvando...'
-                    : adicionado
-                    ? '✓ Na Estante'
-                    : '+ Minha Estante'}
+                <Text style={styles.textoBotaoEstanteAtivo}>
+                  {removendo ? 'Removendo...' : '✕ Remover da Estante'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1092,24 +747,31 @@ export default function ExplorarScreen() {
               <View style={styles.controlesPagina}>
                 <TouchableOpacity
                   style={styles.btnPaginaMini}
-                  onPress={() => atualizarPaginaLivro(Math.max(1, paginaAtual - 10))}
+                  onPress={() =>
+                    atualizarPaginaLivro(Math.max(1, livroSelecionado.paginaAtual - 10))
+                  }
                 >
                   <Text style={styles.txtBtnPaginaMini}>-10</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.btnPaginaMini}
-                  onPress={() => atualizarPaginaLivro(Math.max(1, paginaAtual - 1))}
+                  onPress={() =>
+                    atualizarPaginaLivro(Math.max(1, livroSelecionado.paginaAtual - 1))
+                  }
                 >
                   <Text style={styles.txtBtnPaginaMini}>←</Text>
                 </TouchableOpacity>
                 <Text style={styles.textoContagemPagina}>
-                  {paginaAtual} / {livroSelecionado.paginas}
+                  {livroSelecionado.paginaAtual} / {livroSelecionado.paginas}
                 </Text>
                 <TouchableOpacity
                   style={styles.btnPaginaMini}
                   onPress={() =>
                     atualizarPaginaLivro(
-                      Math.min(livroSelecionado.paginas, paginaAtual + 1)
+                      Math.min(
+                        livroSelecionado.paginas,
+                        livroSelecionado.paginaAtual + 1
+                      )
                     )
                   }
                 >
@@ -1119,7 +781,10 @@ export default function ExplorarScreen() {
                   style={styles.btnPaginaMini}
                   onPress={() =>
                     atualizarPaginaLivro(
-                      Math.min(livroSelecionado.paginas, paginaAtual + 10)
+                      Math.min(
+                        livroSelecionado.paginas,
+                        livroSelecionado.paginaAtual + 10
+                      )
                     )
                   }
                 >
@@ -1188,7 +853,7 @@ export default function ExplorarScreen() {
         <TouchableOpacity
           style={styles.fab}
           activeOpacity={0.85}
-          onPress={() => router.push('/cadastrar' as any)}
+          onPress={() => router.push('/cadastrar')}
         >
           <Text style={styles.textoFab}>+</Text>
         </TouchableOpacity>
@@ -1199,153 +864,162 @@ export default function ExplorarScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
-        <Text style={styles.setaVoltar}>←</Text>
+        <Text style={styles.topBarTitulo}>MINHA ESTANTE</Text>
       </View>
 
       <View style={styles.header}>
-        <View style={styles.logoWrapper}>
-          <Image
-            source={LOGO_FOLHEANDO}
-            style={styles.logoImagem}
-            resizeMode="contain"
-          />
-        </View>
+        <Text style={styles.tituloHeader}>MINHA ESTANTE</Text>
+        <Text style={styles.subtituloHeader}>
+          {livrosEstante.length}{' '}
+          {livrosEstante.length === 1 ? 'livro salvo' : 'livros salvos'}
+        </Text>
 
-        <View style={styles.caixaBusca}>
-          <TextInput
-            style={styles.inputBusca}
-            placeholder="Buscar livro ou autor (ex: Machado, Alencar, Eça)..."
-            placeholderTextColor="#9A8480"
-            value={busca}
-            onChangeText={setBusca}
-            onSubmitEditing={handlePesquisar}
-            returnKeyType="search"
-          />
-          {busca.length > 0 && (
-            <TouchableOpacity
-              onPress={() => {
-                setBusca('');
-                filtrarPorCategoria('Todos');
-              }}
-            >
-              <Text style={styles.botaoLimpar}>✕</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
-      <View style={styles.wrapperCategorias}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.listaCategorias}
-        >
-          {CATEGORIAS.map((cat) => {
-            const ativo = categoriaAtiva === cat;
-            return (
-              <TouchableOpacity
-                key={cat}
-                style={[styles.chip, ativo && styles.chipAtivo]}
-                onPress={() => filtrarPorCategoria(cat)}
-              >
-                <Text style={[styles.textoChip, ativo && styles.textoChipAtivo]}>
-                  {cat}
-                </Text>
+        {!naoLogado && livrosEstante.length > 0 && (
+          <View style={styles.caixaBusca}>
+            <TextInput
+              style={styles.inputBusca}
+              placeholder="Filtrar livros na estante..."
+              placeholderTextColor="#9A8480"
+              value={busca}
+              onChangeText={setBusca}
+            />
+            {busca.length > 0 && (
+              <TouchableOpacity onPress={() => setBusca('')}>
+                <Text style={styles.botaoLimpar}>✕</Text>
               </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+            )}
+          </View>
+        )}
       </View>
+
+      {!naoLogado && (
+        <View style={styles.wrapperCategorias}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.listaCategorias}
+          >
+            {FILTROS_STATUS.map((filtro) => {
+              const ativo = filtroAtivo === filtro;
+              return (
+                <TouchableOpacity
+                  key={filtro}
+                  style={[styles.chip, ativo && styles.chipAtivo]}
+                  onPress={() => setFiltroAtivo(filtro)}
+                >
+                  <Text style={[styles.textoChip, ativo && styles.textoChipAtivo]}>
+                    {filtro}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
 
       {carregando ? (
         <View style={styles.centralizado}>
           <ActivityIndicator size="large" color="#C85A28" />
-          <Text style={styles.textoCarregando}>Buscando livros...</Text>
+          <Text style={styles.textoCarregando}>Carregando sua estante...</Text>
+        </View>
+      ) : naoLogado ? (
+        <View style={styles.centralizado}>
+          <Text style={styles.textoVazioTitulo}>Você ainda não entrou na conta</Text>
+          <Text style={styles.textoVazioSub}>
+            Faça login na aba Perfil para visualizar e abrir os livros da sua estante.
+          </Text>
+          <TouchableOpacity
+            style={styles.btnIrPerfil}
+            onPress={() => router.push('/perfil')}
+          >
+            <Text style={styles.txtBtnIrPerfil}>Ir para Perfil</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <FlatList
-          ref={catalogoListRef}
-          data={livrosDaPaginaAtual}
-          keyExtractor={(item) => item.id}
-          numColumns={2}
-          columnWrapperStyle={styles.linhaGrid}
-          contentContainerStyle={styles.listaLivros}
+          data={livrosFiltrados}
+          keyExtractor={(item) => item.estanteId}
+          contentContainerStyle={styles.listaEstante}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <Text style={styles.textoVazio}>Nenhum livro encontrado.</Text>
+            <View style={styles.vazioBox}>
+              <Text style={styles.textoVazioTitulo}>Nenhum livro por aqui</Text>
+              <Text style={styles.textoVazioSub}>
+                Adicione livros na aba Explorar para começar sua leitura.
+              </Text>
+            </View>
           }
-          ListFooterComponent={
-            livros.length > 0 ? (
-              <View style={styles.paginacaoCatalogo}>
-                <TouchableOpacity
-                  style={[
-                    styles.btnSetaCatalogo,
-                    paginaCatalogo <= 1 && styles.btnSetaDesabilitado,
-                  ]}
-                  onPress={() => irParaPaginaCatalogo(paginaCatalogo - 1)}
-                  disabled={paginaCatalogo <= 1}
-                >
-                  <Text style={styles.txtSetaCatalogo}>←</Text>
-                </TouchableOpacity>
+          renderItem={({ item }) => {
+            const percentual = Math.min(
+              100,
+              Math.max(4, Math.round((item.paginaAtual / item.paginas) * 100))
+            );
+            const statusTexto = normalizarStatusExibicao(item.status);
 
-                <Text style={styles.textoPaginaCatalogo}>
-                  Página {paginaCatalogo} de {totalPaginasCatalogo}
-                </Text>
+            return (
+              <TouchableOpacity
+                style={styles.cardLivroEstante}
+                activeOpacity={0.85}
+                onPress={() => abrirLivro(item)}
+              >
+                <View style={styles.capaEstanteWrapper}>
+                  {item.capa ? (
+                    <Image
+                      source={{ uri: item.capa }}
+                      style={styles.capaEstante}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={[styles.capaEstante, styles.capaEditorial]}>
+                      <View style={styles.faixaCapaEditorial} />
+                      <Text style={styles.textoCapaMini} numberOfLines={3}>
+                        {item.titulo}
+                      </Text>
+                    </View>
+                  )}
+                </View>
 
-                <TouchableOpacity
-                  style={[
-                    styles.btnSetaCatalogo,
-                    paginaCatalogo >= totalPaginasCatalogo && styles.btnSetaDesabilitado,
-                  ]}
-                  onPress={() => irParaPaginaCatalogo(paginaCatalogo + 1)}
-                  disabled={paginaCatalogo >= totalPaginasCatalogo}
-                >
-                  <Text style={styles.txtSetaCatalogo}>→</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null
-          }
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.card}
-              activeOpacity={0.85}
-              onPress={() => abrirDetalhes(item)}
-            >
-              <View style={styles.capaContainer}>
-                {item.capa ? (
-                  <Image
-                    source={{ uri: item.capa }}
-                    style={styles.capa}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <View style={[styles.capa, styles.capaEditorial]}>
-                    <View style={styles.faixaCapaEditorial} />
-                    <Text style={styles.textoCapaEditorial} numberOfLines={4}>
+                <View style={styles.infoEstanteWrapper}>
+                  <View style={styles.linhaTopoCard}>
+                    <Text style={styles.tituloLivroEstante} numberOfLines={2}>
                       {item.titulo}
                     </Text>
-                    <Text style={styles.subCapaEditorial} numberOfLines={1}>
-                      {item.autor}
-                    </Text>
+                    <View style={styles.badgeStatus}>
+                      <Text style={styles.txtBadgeStatus}>{statusTexto}</Text>
+                    </View>
                   </View>
-                )}
-              </View>
 
-              <Text style={styles.tituloLivro} numberOfLines={2}>
-                {item.titulo}
-              </Text>
-              <Text style={styles.autorLivro} numberOfLines={1}>
-                {item.autor}
-              </Text>
-            </TouchableOpacity>
-          )}
+                  <Text style={styles.autorLivroEstante} numberOfLines={1}>
+                    {item.autor}
+                  </Text>
+
+                  <View style={styles.progressoCardBox}>
+                    <View style={styles.progressoTextoRow}>
+                      <Text style={styles.txtPaginasCard}>
+                        Pág. {item.paginaAtual} de {item.paginas}
+                      </Text>
+                      <Text style={styles.txtPercentCard}>{percentual}%</Text>
+                    </View>
+                    <View style={styles.barraProgressoCardFundo}>
+                      <View
+                        style={[
+                          styles.barraProgressoCardFill,
+                          { width: `${percentual}%` },
+                        ]}
+                      />
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
         />
       )}
 
       <TouchableOpacity
         style={styles.fab}
         activeOpacity={0.85}
-        onPress={() => router.push('/cadastrar' as any)}
+        onPress={() => router.push('/cadastrar')}
       >
         <Text style={styles.textoFab}>+</Text>
       </TouchableOpacity>
@@ -1355,21 +1029,17 @@ export default function ExplorarScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FAF9F6' },
-  topBar: { backgroundColor: '#C85A28', paddingVertical: 10, paddingHorizontal: 16 },
+  topBar: { backgroundColor: '#C85A28', paddingVertical: 12, paddingHorizontal: 18 },
+  topBarTitulo: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
   setaVoltar: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
-  header: { paddingTop: 10, paddingHorizontal: 18, paddingBottom: 6 },
-  logoWrapper: {
-    width: '100%',
-    height: 112,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  logoImagem: {
-    width: 310,
-    height: 310,
-  },
+  header: { paddingTop: 14, paddingHorizontal: 18, paddingBottom: 6 },
+  tituloHeader: { fontSize: 24, fontWeight: '900', color: '#C85A28', letterSpacing: 0.5 },
+  subtituloHeader: { fontSize: 14, color: '#4A2C2A', marginTop: 2, marginBottom: 12 },
   caixaBusca: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1398,34 +1068,67 @@ const styles = StyleSheet.create({
   textoChipAtivo: { color: '#FFFFFF', fontWeight: '700' },
   centralizado: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   textoCarregando: { marginTop: 10, color: '#7A5C58', fontSize: 14, textAlign: 'center' },
-  textoVazio: { textAlign: 'center', color: '#7A5C58', marginTop: 40 },
-  listaLivros: { paddingHorizontal: 22, paddingTop: 6, paddingBottom: 90 },
-  linhaGrid: { justifyContent: 'space-between', marginBottom: 18 },
-  card: { width: '46%' },
-  capaContainer: {
-    width: '100%',
-    aspectRatio: 0.68,
+  vazioBox: { alignItems: 'center', marginTop: 48, paddingHorizontal: 20 },
+  textoVazioTitulo: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#3A2320',
+    textAlign: 'center',
+  },
+  textoVazioSub: {
+    fontSize: 13,
+    color: '#7A5C58',
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 19,
+  },
+  btnIrPerfil: {
+    marginTop: 16,
+    backgroundColor: '#C85A28',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  txtBtnIrPerfil: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+
+  listaEstante: { paddingHorizontal: 18, paddingTop: 6, paddingBottom: 90 },
+  cardLivroEstante: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#EFEAE6',
+    padding: 12,
+    marginBottom: 12,
+    elevation: 2,
+  },
+  capaEstanteWrapper: {
+    width: 68,
+    height: 100,
     borderRadius: 6,
     overflow: 'hidden',
     backgroundColor: '#EFEAE6',
-    marginBottom: 6,
-    elevation: 2,
   },
-  capa: { width: '100%', height: '100%' },
+  capaEstante: { width: '100%', height: '100%' },
   capaEditorial: {
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 12,
+    padding: 8,
     backgroundColor: '#FDF2EC',
     borderWidth: 1,
     borderColor: '#E6C2B0',
   },
   faixaCapaEditorial: {
-    width: 28,
+    width: 22,
     height: 3,
     backgroundColor: '#C85A28',
     borderRadius: 2,
-    marginTop: 4,
+  },
+  textoCapaMini: {
+    fontSize: 9,
+    color: '#3A2320',
+    textAlign: 'center',
+    fontWeight: '800',
   },
   textoCapaEditorial: {
     fontSize: 12,
@@ -1440,27 +1143,53 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
   },
-  tituloLivro: { fontSize: 12, fontWeight: '700', color: '#3A2320' },
-  autorLivro: { fontSize: 11, color: '#8C7A76', marginTop: 2 },
-  paginacaoCatalogo: {
+  infoEstanteWrapper: {
+    flex: 1,
+    marginLeft: 12,
+    justifyContent: 'space-between',
+  },
+  linhaTopoCard: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 16,
-    marginTop: 8,
-    marginBottom: 12,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
   },
-  btnSetaCatalogo: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  tituloLivroEstante: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#2D1B18',
+  },
+  badgeStatus: {
+    backgroundColor: '#FDF2EC',
+    borderWidth: 1,
+    borderColor: '#C85A28',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  txtBadgeStatus: { fontSize: 10, fontWeight: '700', color: '#C85A28' },
+  autorLivroEstante: { fontSize: 12, color: '#6E5B57', marginTop: 2 },
+  progressoCardBox: { marginTop: 10 },
+  progressoTextoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  txtPaginasCard: { fontSize: 11, color: '#6E5B57', fontWeight: '600' },
+  txtPercentCard: { fontSize: 11, color: '#C85A28', fontWeight: '700' },
+  barraProgressoCardFundo: {
+    height: 6,
+    backgroundColor: '#EFEAE6',
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  barraProgressoCardFill: {
+    height: '100%',
     backgroundColor: '#C85A28',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderRadius: 3,
   },
-  txtSetaCatalogo: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  textoPaginaCatalogo: { fontSize: 13, fontWeight: '700', color: '#4A2C2A' },
-  btnSetaDesabilitado: { opacity: 0.35 },
+
   fab: {
     position: 'absolute',
     right: 18,
@@ -1474,6 +1203,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   textoFab: { color: '#FFFFFF', fontSize: 26, lineHeight: 28 },
+
   detalhesScroll: { paddingBottom: 90 },
   detalhesHeaderBg: {
     backgroundColor: '#C85A28',
@@ -1528,17 +1258,15 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   textoBotaoPdf: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  botaoEstante: {
-    backgroundColor: '#FFFFFF',
+  botaoEstanteAtivo: {
+    backgroundColor: '#FDF2EC',
     borderWidth: 1,
     borderColor: '#C85A28',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
   },
-  botaoEstanteAtivo: { backgroundColor: '#FDF2EC' },
-  textoBotaoEstante: { color: '#C85A28', fontSize: 12, fontWeight: '700' },
-  textoBotaoEstanteAtivo: { color: '#9C421A' },
+  textoBotaoEstanteAtivo: { color: '#9C421A', fontSize: 12, fontWeight: '700' },
   detalhesCorpo: { paddingHorizontal: 22, marginTop: 22 },
   secaoProgressoHeader: {
     flexDirection: 'row',
@@ -1647,6 +1375,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   txtSalvarNota: { fontSize: 12, color: '#FFFFFF', fontWeight: '700' },
+
   leitorTopBar: {
     backgroundColor: '#C85A28',
     flexDirection: 'row',
@@ -1716,4 +1445,5 @@ const styles = StyleSheet.create({
   },
   txtSetaLeitor: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   indicadorPaginaLeitor: { fontSize: 12, fontWeight: '700', color: '#4A2C2A' },
+  btnSetaDesabilitado: { opacity: 0.35 },
 });

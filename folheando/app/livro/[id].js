@@ -18,9 +18,9 @@ export default function DetalhesLivroScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
 
-  const [livro, setLivro] = useState<any>(null);
-  const [notas, setNotas] = useState<any[]>([]);
-  const [naEstante, setNaEstante] = useState<any>(null);
+  const [livro, setLivro] = useState(null);
+  const [notas, setNotas] = useState([]);
+  const [naEstante, setNaEstante] = useState(null);
 
   const [modalVisivel, setModalVisivel] = useState(false);
   const [textoNota, setTextoNota] = useState('');
@@ -107,7 +107,7 @@ export default function DetalhesLivroScreen() {
 
   if (!livro) return null;
 
-  function excluirNota(index: number) {
+  function excluirNota(index) {
     setNotas((prev) => prev.filter((_, idx) => idx !== index));
   }
 

@@ -1,7 +1,6 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
-import type { ReactNode } from 'react';
 
-export default function Root({ children }: { children: ReactNode }) {
+export default function Root({ children }) {
   return (
     <html lang="en">
       <head>

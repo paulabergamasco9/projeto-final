@@ -1,9 +1,8 @@
 import { Link } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import type { ComponentProps } from 'react';
 import { Platform } from 'react-native';
 
-export function ExternalLink(props: Omit<ComponentProps<typeof Link>, 'href'> & { href: string }) {
+export function ExternalLink(props) {
   return (
     <Link
       target="_blank"
@@ -12,7 +11,7 @@ export function ExternalLink(props: Omit<ComponentProps<typeof Link>, 'href'> & 
       onPress={(e) => {
         if (Platform.OS !== 'web') {
           e.preventDefault();
-          WebBrowser.openBrowserAsync(props.href as string);
+          WebBrowser.openBrowserAsync(props.href);
         }
       }}
     />

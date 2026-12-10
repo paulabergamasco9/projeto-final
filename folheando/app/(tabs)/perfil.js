@@ -17,22 +17,16 @@ import { supabase } from '../../lib/supabase';
 
 const LOGO_FOLHEANDO = require('../../assets/images/logo-folheando.png');
 
-
-type AvatarItem = {
-  id: string;
-  nome: string;
-  imagem: any;
-};
-
-const AVATARES_GALERIA: AvatarItem[] = [
+const AVATARES_GALERIA = [
   { id: 'avatar1', nome: 'Astronauta', imagem: require('../../assets/images/avatar1.png') },
   { id: 'avatar2', nome: 'Mago', imagem: require('../../assets/images/avatar2.png') },
   { id: 'avatar3', nome: 'Feiticeira', imagem: require('../../assets/images/avatar3.png') },
   { id: 'avatar4', nome: 'Mergulhador', imagem: require('../../assets/images/avatar4.png') },
   { id: 'avatar5', nome: 'Guerreira', imagem: require('../../assets/images/avatar5.png') },
-    { id: 'avatar6', nome: 'Pirata', imagem: require('../../assets/images/avatar6.png') },
+  { id: 'avatar6', nome: 'Pirata', imagem: require('../../assets/images/avatar6.png') },
 ];
-function mostrarMensagem(titulo: string, mensagem: string) {
+
+function mostrarMensagem(titulo, mensagem) {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     window.alert(`${titulo}\n\n${mensagem}`);
   } else {
@@ -40,7 +34,7 @@ function mostrarMensagem(titulo: string, mensagem: string) {
   }
 }
 
-function redimensionarImagemWeb(file: File, tamanho = 220): Promise<string> {
+function redimensionarImagemWeb(file, tamanho = 220) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -74,10 +68,10 @@ export default function PerfilScreen() {
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
 
-  const [usuario, setUsuario] = useState<any>(null);
+  const [usuario, setUsuario] = useState(null);
   const [nomeUsuario, setNomeUsuario] = useState('');
-  const [avatarId, setAvatarId] = useState<string>(AVATARES_GALERIA[0]?.id || 'avatar1');
-  const [avatarFotoUrl, setAvatarFotoUrl] = useState<string | null>(null);
+  const [avatarId, setAvatarId] = useState(AVATARES_GALERIA[0]?.id || 'avatar1');
+  const [avatarFotoUrl, setAvatarFotoUrl] = useState(null);
 
   const [editandoNome, setEditandoNome] = useState(false);
   const [novoNomeInput, setNovoNomeInput] = useState('');
@@ -128,9 +122,9 @@ export default function PerfilScreen() {
 
       if (estanteData) {
         const total = estanteData.length;
-        const lendo = estanteData.filter((i: any) => i.status === 'Lendo').length;
+        const lendo = estanteData.filter((i) => i.status === 'Lendo').length;
         const concluidos = estanteData.filter(
-          (i: any) => i.status === 'Concluido' || i.status === 'Concluído'
+          (i) => i.status === 'Concluido' || i.status === 'Concluído'
         ).length;
         setStats({ total, lendo, concluidos });
       }
@@ -226,7 +220,7 @@ export default function PerfilScreen() {
     }
   }
 
-  async function selecionarAvatarGaleria(item: AvatarItem) {
+  async function selecionarAvatarGaleria(item) {
     setSalvando(true);
     try {
       const { error } = await supabase.auth.updateUser({
@@ -281,7 +275,7 @@ export default function PerfilScreen() {
 
         setAvatarFotoUrl(base64Url);
         setModalAvatarAberto(false);
-      } catch (e: any) {
+      } catch (e) {
         mostrarMensagem('Erro na imagem', e?.message || 'Não foi possível usar a foto.');
       } finally {
         setSalvando(false);
@@ -394,7 +388,6 @@ export default function PerfilScreen() {
       </View>
     );
   }
-
 
   const avatarAtual =
     AVATARES_GALERIA.find((a) => a.id === avatarId) || AVATARES_GALERIA[0];
@@ -609,14 +602,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.6,
   },
-logoWrapper: {
+  logoWrapper: {
     width: '100%',
     height: 140,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 1,
   },
-logoImagem: {
+  logoImagem: {
     width: 150,
     height: 150,
     borderWidth: 2,
@@ -881,5 +874,4 @@ logoImagem: {
     alignItems: 'center',
   },
   txtBtnUploadFoto: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
-  
 });

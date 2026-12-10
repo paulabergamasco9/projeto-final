@@ -12,7 +12,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [carregando, setCarregando] = useState(false);
-  const [mensagem, setMensagem] = useState<{ texto: string; tipo: 'erro' | 'sucesso' } | null>(null);
+  const [mensagem, setMensagem] = useState(null);
 
   async function handleAuth() {
     setMensagem(null);
@@ -48,7 +48,7 @@ export default function LoginScreen() {
 
         router.replace('/(tabs)');
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Erro auth:', error);
       setMensagem({ texto: error.message || 'Erro ao conectar com o Supabase.', tipo: 'erro' });
     } finally {
@@ -59,7 +59,7 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.barraTopo} />
-<View style={styles.conteudo}>
+      <View style={styles.conteudo}>
         <Image
           source={LOGO_FOLHEANDO}
           style={styles.logoImagem}
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   barraTopo: { height: 28, backgroundColor: '#C85A28' },
   barraBase: { height: 28, backgroundColor: '#C85A28' },
   conteudo: { paddingHorizontal: 32 },
-logoImagem: {
+  logoImagem: {
     width: 220,
     height: 220,
     alignSelf: 'center',
