@@ -140,7 +140,6 @@ export default function CadastrarLivroScreen() {
 
       let urlPdfPublica: string | null = null;
 
-      // Se anexou PDF, envia para o Supabase Storage
       if (arquivoSelecionado && tipoArquivo === 'PDF') {
         const nomeSeguro = arquivoSelecionado.name
           .normalize('NFD')
@@ -209,7 +208,6 @@ export default function CadastrarLivroScreen() {
         });
       }
 
-      // Limpa o formulário
       setTitulo('');
       setAutor('');
       setTotalPaginas('');

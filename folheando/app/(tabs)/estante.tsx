@@ -203,14 +203,12 @@ export default function EstanteScreen() {
   const [filtroAtivo, setFiltroAtivo] = useState('Todos');
   const [busca, setBusca] = useState('');
 
-  // Detalhes do Livro selecionado
   const [livroSelecionado, setLivroSelecionado] = useState<LivroEstante | null>(null);
   const [removendo, setRemovendo] = useState(false);
   const [notas, setNotas] = useState<string[]>([]);
   const [mostrandoInputNota, setMostrandoInputNota] = useState(false);
   const [textoNovaNota, setTextoNovaNota] = useState('');
 
-  // Leitor Interno
   const [lendoNoApp, setLendoNoApp] = useState(false);
   const [carregandoTexto, setCarregandoTexto] = useState(false);
   const [textoLeitor, setTextoLeitor] = useState('');
@@ -379,7 +377,7 @@ export default function EstanteScreen() {
         return limparTextoGutenberg(await txtRes.text());
       }
     } catch {
-      // Fallback via proxy caso haja bloqueio CORS no navegador
+
     }
 
     const proxyRes = await fetch(
@@ -550,9 +548,7 @@ export default function EstanteScreen() {
     setMostrandoInputNota(false);
   }
 
-  // ==========================================================
-  // TELA 3: LEITOR COMPLETO PAGINADO
-  // ==========================================================
+
   if (livroSelecionado && lendoNoApp) {
     const temPaginaAnterior = paginaLeitor > 0;
     const temProximaPagina = paginaLeitor < paginasDoLeitor.length - 1;
@@ -659,9 +655,6 @@ export default function EstanteScreen() {
     );
   }
 
-  // ==========================================================
-  // TELA 2: DETALHES DO LIVRO (AO CLICAR NO LIVRO DA ESTANTE)
-  // ==========================================================
   if (livroSelecionado) {
     const progressoPercent = Math.min(
       100,
@@ -861,9 +854,7 @@ export default function EstanteScreen() {
     );
   }
 
-  // ==========================================================
-  // TELA 1: MINHA ESTANTE
-  // ==========================================================
+
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>

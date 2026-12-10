@@ -335,18 +335,15 @@ export default function ExplorarScreen() {
   const [categoriaAtiva, setCategoriaAtiva] = useState('Todos');
   const [carregando, setCarregando] = useState(false);
 
-  // Sincronização com Supabase (`estante` e `livros`)
   const [mapaEstante, setMapaEstante] = useState<Record<string, RegistroEstante>>({});
   const [salvandoEstante, setSalvandoEstante] = useState(false);
 
-  // Detalhes do Livro
   const [livroSelecionado, setLivroSelecionado] = useState<LivroCatalogo | null>(null);
   const [paginaAtual, setPaginaAtual] = useState<number>(1);
   const [notas, setNotas] = useState<string[]>([]);
   const [mostrandoInputNota, setMostrandoInputNota] = useState(false);
   const [textoNovaNota, setTextoNovaNota] = useState('');
 
-  // Leitor Interno
   const [lendoNoApp, setLendoNoApp] = useState(false);
   const [carregandoTexto, setCarregandoTexto] = useState(false);
   const [textoLeitor, setTextoLeitor] = useState('');
@@ -423,7 +420,6 @@ export default function ExplorarScreen() {
 
       setLivrosSupabase(mapeados);
     } catch {
-      // Ignora erro se offline
     }
   }
 
@@ -442,7 +438,7 @@ export default function ExplorarScreen() {
 
       setLivrosGutendex(extras);
     } catch {
-      // Mantém os clássicos brasileiros da Wikisource caso a Gutendex oscile
+
     }
   }
 
@@ -474,7 +470,6 @@ export default function ExplorarScreen() {
       }
       setMapaEstante(novoMapa);
     } catch {
-      // Ignora erro silencioso de rede
     }
   }
 
@@ -887,9 +882,6 @@ export default function ExplorarScreen() {
     setMostrandoInputNota(false);
   }
 
-  // ==========================================================
-  // TELA 3: LEITOR COMPLETO PAGINADO
-  // ==========================================================
   if (livroSelecionado && lendoNoApp) {
     const temPaginaAnterior = paginaLeitor > 0;
     const temProximaPagina = paginaLeitor < paginasDoLeitor.length - 1;
@@ -996,9 +988,6 @@ export default function ExplorarScreen() {
     );
   }
 
-  // ==========================================================
-  // TELA 2: DETALHES DO LIVRO
-  // ==========================================================
   if (livroSelecionado) {
     const chaveAtual = chaveLivro(livroSelecionado.titulo, livroSelecionado.autor);
     const adicionado = !!mapaEstante[chaveAtual];
@@ -1196,9 +1185,7 @@ export default function ExplorarScreen() {
     );
   }
 
-  // ==========================================================
-  // TELA 1: EXPLORAR
-  // ==========================================================
+ 
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>

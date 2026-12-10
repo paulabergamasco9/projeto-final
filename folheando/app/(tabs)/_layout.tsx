@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 2,
     borderLeftWidth: 0.8,
   },
-  // Ícone Cadastrar (Seta diagonal do protótipo)
+
   setaCadastrar: {
     color: '#FFFFFF',
     fontSize: 20,

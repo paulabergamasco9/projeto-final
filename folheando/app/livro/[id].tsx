@@ -34,7 +34,6 @@ export default function DetalhesLivroScreen() {
   async function carregarDados() {
     const { data: { user } } = await supabase.auth.getUser();
 
-    // 1. Busca os dados do livro
     const { data: dadosLivro } = await supabase
       .from('livros')
       .select('*')
@@ -43,7 +42,6 @@ export default function DetalhesLivroScreen() {
     if (dadosLivro) setLivro(dadosLivro);
 
     if (user) {
-      // 2. Verifica se já está na estante do usuário
       const { data: itemEstante } = await supabase
         .from('estante')
         .select('*')
@@ -52,7 +50,6 @@ export default function DetalhesLivroScreen() {
         .maybeSingle();
       setNaEstante(itemEstante);
 
-      // 3. Busca as notas pessoais deste livro
       const { data: listaNotas } = await supabase
         .from('notas')
         .select('*')

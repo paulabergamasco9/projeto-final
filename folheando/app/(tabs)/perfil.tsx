@@ -72,21 +72,17 @@ export default function PerfilScreen() {
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
 
-  // Dados do usuário logado
   const [usuario, setUsuario] = useState<any>(null);
   const [nomeUsuario, setNomeUsuario] = useState('');
   const [avatarId, setAvatarId] = useState<string>(AVATARES_GALERIA[0]?.id || 'avatar1');
   const [avatarFotoUrl, setAvatarFotoUrl] = useState<string | null>(null);
 
-  // Edição de nome e modal de avatar
   const [editandoNome, setEditandoNome] = useState(false);
   const [novoNomeInput, setNovoNomeInput] = useState('');
   const [modalAvatarAberto, setModalAvatarAberto] = useState(false);
 
-  // Estatísticas da Estante
   const [stats, setStats] = useState({ total: 0, lendo: 0, concluidos: 0 });
 
-  // Formulário de Login / Cadastro (quando deslogado)
   const [modoCadastro, setModoCadastro] = useState(false);
   const [nomeCadastro, setNomeCadastro] = useState('');
   const [email, setEmail] = useState('');
@@ -308,9 +304,7 @@ export default function PerfilScreen() {
     );
   }
 
-  // ==========================================================
-  // TELA DE LOGIN / CADASTRO (QUANDO DESLOGADO)
-  // ==========================================================
+
   if (!usuario) {
     return (
       <View style={styles.container}>
@@ -392,9 +386,7 @@ export default function PerfilScreen() {
     );
   }
 
-  // ==========================================================
-  // TELA DO PERFIL LOGADO
-  // ==========================================================
+ 
   const avatarAtual =
     AVATARES_GALERIA.find((a) => a.id === avatarId) || AVATARES_GALERIA[0];
 
@@ -518,9 +510,7 @@ export default function PerfilScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-      {/* ==========================================================
-          MODAL DE SELEÇÃO DE AVATAR
-         ========================================================== */}
+
       <Modal
         visible={modalAvatarAberto}
         transparent
