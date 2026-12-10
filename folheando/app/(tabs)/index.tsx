@@ -61,17 +61,6 @@ const LIVROS_COMPLETOS_PT: LivroCatalogo[] = [
     paginaWiki: 'Dom Casmurro',
   },
   {
-    id: 'wiki-bras-cubas',
-    titulo: 'Memórias Póstumas de Brás Cubas',
-    autor: 'Machado de Assis',
-    categoria: 'Clássicos',
-    capa: 'https://covers.openlibrary.org/b/title/Memorias%20Postumas%20de%20Bras%20Cubas-L.jpg',
-    sinopse:
-      'Narrado por um defunto-autor, o romance inaugura o Realismo no Brasil com humor fino, ironia e crítica social.',
-    paginas: 240,
-    paginaWiki: 'Memórias Póstumas de Brás Cubas',
-  },
-  {
     id: 'wiki-cortico',
     titulo: 'O Cortiço',
     autor: 'Aluísio Azevedo',
@@ -595,7 +584,6 @@ export default function ExplorarScreen() {
         return limparTextoGutenberg(bruto);
       }
     } catch {
-      // Fallback para navegador se houver bloqueio CORS
     }
 
     const proxyRes = await fetch(
