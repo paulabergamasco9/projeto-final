@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install && cd folheando && npm install",
+  "buildCommand": "cd folheando && npx expo export -p web",
+  "outputDirectory": "folheando/dist/client",
+  "cleanUrls": true,
+  "framework": null,
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "folheando/dist/server/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/((?!_expo/|assets/|favicon\\.ico).*)",
+      "destination": "/api/index"
+    }
+  ]
+}

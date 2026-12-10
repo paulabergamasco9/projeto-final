@@ -1,0 +1,11 @@
+{
+  "name": "folheando-root",
+  "private": true,
+  "scripts": {
+    "build": "cd folheando && npx expo export -p web",
+    "vercel-build": "cd folheando && npx expo export -p web"
+  },
+  "dependencies": {
+    "expo-server": "~57.0.3"
+  }
+}
