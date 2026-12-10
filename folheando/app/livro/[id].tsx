@@ -22,7 +22,6 @@ export default function DetalhesLivroScreen() {
   const [notas, setNotas] = useState<any[]>([]);
   const [naEstante, setNaEstante] = useState<any>(null);
 
-  // Estados do Modal de Nota
   const [modalVisivel, setModalVisivel] = useState(false);
   const [textoNota, setTextoNota] = useState('');
   const [paginaNota, setPaginaNota] = useState('');

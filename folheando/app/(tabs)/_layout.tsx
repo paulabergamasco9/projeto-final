@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   iconeAtivo: {
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
-  // Ícone Explorar (Bússola)
+
   iconeCirculo: {
     width: 20,
     height: 20,
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
     transform: [{ rotate: '45deg' }],
   },
-  // Ícone Estante (Livro aberto)
+
   livroContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 22,
   },
-  // Ícone Perfil
+
   perfilContainer: {
     alignItems: 'center',
     justifyContent: 'center',

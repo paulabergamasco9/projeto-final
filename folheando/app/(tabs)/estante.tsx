@@ -378,7 +378,7 @@ export default function EstanteScreen() {
         return limparTextoGutenberg(await txtRes.text());
       }
     } catch {
-
+      // Fallback via proxy caso haja bloqueio CORS no navegador
     }
 
     const proxyRes = await fetch(
@@ -549,6 +549,9 @@ export default function EstanteScreen() {
     setMostrandoInputNota(false);
   }
 
+  function excluirNota(index: number) {
+    setNotas((prev) => prev.filter((_, idx) => idx !== index));
+  }
 
   if (livroSelecionado && lendoNoApp) {
     const temPaginaAnterior = paginaLeitor > 0;
@@ -806,8 +809,15 @@ export default function EstanteScreen() {
             <Text style={styles.labelMinhasNotas}>Minhas Notas</Text>
 
             {notas.map((nota, idx) => (
-              <View key={idx} style={styles.itemNota}>
+              <View key={`${idx}-${nota}`} style={styles.itemNota}>
                 <Text style={styles.textoItemNota}>{nota}</Text>
+                <TouchableOpacity
+                  style={styles.btnExcluirNota}
+                  activeOpacity={0.75}
+                  onPress={() => excluirNota(idx)}
+                >
+                  <Text style={styles.txtBtnExcluirNota}>Excluir</Text>
+                </TouchableOpacity>
               </View>
             ))}
 
@@ -854,7 +864,6 @@ export default function EstanteScreen() {
       </View>
     );
   }
-
 
   return (
     <View style={styles.container}>
@@ -1302,6 +1311,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   itemNota: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#EFEAE6',
@@ -1309,7 +1321,26 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 8,
   },
-  textoItemNota: { fontSize: 12, color: '#3A2320' },
+  textoItemNota: {
+    flex: 1,
+    fontSize: 12,
+    color: '#3A2320',
+    lineHeight: 17,
+  },
+  btnExcluirNota: {
+    backgroundColor: '#FDF2EC',
+    borderWidth: 1,
+    borderColor: '#C85A28',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginLeft: 10,
+  },
+  txtBtnExcluirNota: {
+    fontSize: 11,
+    color: '#C85A28',
+    fontWeight: '700',
+  },
   botaoAdicionarNota: {
     alignSelf: 'flex-start',
     borderWidth: 1,

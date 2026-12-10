@@ -61,6 +61,17 @@ const LIVROS_COMPLETOS_PT: LivroCatalogo[] = [
     paginaWiki: 'Dom Casmurro',
   },
   {
+    id: 'wiki-bras-cubas',
+    titulo: 'Memórias Póstumas de Brás Cubas',
+    autor: 'Machado de Assis',
+    categoria: 'Clássicos',
+    capa: 'https://covers.openlibrary.org/b/title/Memorias%20Postumas%20de%20Bras%20Cubas-L.jpg',
+    sinopse:
+      'Narrado por um defunto-autor, o romance inaugura o Realismo no Brasil com humor fino, ironia e crítica social.',
+    paginas: 240,
+    paginaWiki: 'Memórias Póstumas de Brás Cubas',
+  },
+  {
     id: 'wiki-cortico',
     titulo: 'O Cortiço',
     autor: 'Aluísio Azevedo',
@@ -584,6 +595,7 @@ export default function ExplorarScreen() {
         return limparTextoGutenberg(bruto);
       }
     } catch {
+  
     }
 
     const proxyRes = await fetch(
@@ -870,6 +882,10 @@ export default function ExplorarScreen() {
     setMostrandoInputNota(false);
   }
 
+  function excluirNota(index: number) {
+    setNotas((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
   if (livroSelecionado && lendoNoApp) {
     const temPaginaAnterior = paginaLeitor > 0;
     const temProximaPagina = paginaLeitor < paginasDoLeitor.length - 1;
@@ -1124,8 +1140,15 @@ export default function ExplorarScreen() {
             <Text style={styles.labelMinhasNotas}>Minhas Notas</Text>
 
             {notas.map((nota, idx) => (
-              <View key={idx} style={styles.itemNota}>
+              <View key={`${idx}-${nota}`} style={styles.itemNota}>
                 <Text style={styles.textoItemNota}>{nota}</Text>
+                <TouchableOpacity
+                  style={styles.btnExcluirNota}
+                  activeOpacity={0.75}
+                  onPress={() => excluirNota(idx)}
+                >
+                  <Text style={styles.txtBtnExcluirNota}>Excluir</Text>
+                </TouchableOpacity>
               </View>
             ))}
 
@@ -1173,7 +1196,6 @@ export default function ExplorarScreen() {
     );
   }
 
- 
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
@@ -1557,6 +1579,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   itemNota: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#EFEAE6',
@@ -1564,7 +1589,26 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 8,
   },
-  textoItemNota: { fontSize: 12, color: '#3A2320' },
+  textoItemNota: {
+    flex: 1,
+    fontSize: 12,
+    color: '#3A2320',
+    lineHeight: 17,
+  },
+  btnExcluirNota: {
+    backgroundColor: '#FDF2EC',
+    borderWidth: 1,
+    borderColor: '#C85A28',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginLeft: 10,
+  },
+  txtBtnExcluirNota: {
+    fontSize: 11,
+    color: '#C85A28',
+    fontWeight: '700',
+  },
   botaoAdicionarNota: {
     alignSelf: 'flex-start',
     borderWidth: 1,
