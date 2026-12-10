@@ -15,23 +15,19 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
-type AvatarPreset = {
+type AvatarItem = {
   id: string;
   nome: string;
-  emoji: string;
-  fundo: string;
-  borda: string;
+  imagem: any;
 };
 
-const AVATARES_PREDEFINIDOS: AvatarPreset[] = [
-  { id: 'leitora', nome: 'Leitora', emoji: '👩🏽‍🎓', fundo: '#FCE4D6', borda: '#C85A28' },
-  { id: 'leitor', nome: 'Leitor', emoji: '👨🏻‍💻', fundo: '#E3F2FD', borda: '#1976D2' },
-  { id: 'coruja', nome: 'Coruja Sábia', emoji: '🦉', fundo: '#FFF3E0', borda: '#E65100' },
-  { id: 'raposa', nome: 'Raposa', emoji: '🦊', fundo: '#FBE9E7', borda: '#D84315' },
-  { id: 'gato', nome: 'Gato Leitor', emoji: '🐱', fundo: '#F3E5F5', borda: '#8E24AA' },
-  { id: 'cafe', nome: 'Café & Livro', emoji: '☕', fundo: '#EFEBE9', borda: '#5D4037' },
-  { id: 'estrela', nome: 'Sonhador', emoji: '✨', fundo: '#FFFDE7', borda: '#F9A825' },
-  { id: 'mago', nome: 'Fantasia', emoji: '🧙‍♂️', fundo: '#E8EAF6', borda: '#3949AB' },
+const AVATARES_GALERIA: AvatarItem[] = [
+  { id: 'avatar1', nome: 'Astronauta', imagem: require('../../assets/images/avatar1.png') },
+  { id: 'avatar2', nome: 'Mago', imagem: require('../../assets/images/avatar2.png') },
+  { id: 'avatar3', nome: 'Feiticeira', imagem: require('../../assets/images/avatar3.png') },
+  { id: 'avatar4', nome: 'Mergulhador', imagem: require('../../assets/images/avatar4.png') },
+  { id: 'avatar5', nome: 'Guerreira', imagem: require('../../assets/images/avatar5.png') },
+    { id: 'avatar6', nome: 'Pirata', imagem: require('../../assets/images/avatar6.png') },
 ];
 
 function mostrarMensagem(titulo: string, mensagem: string) {
@@ -79,7 +75,7 @@ export default function PerfilScreen() {
   // Dados do usuário logado
   const [usuario, setUsuario] = useState<any>(null);
   const [nomeUsuario, setNomeUsuario] = useState('');
-  const [avatarId, setAvatarId] = useState<string>('leitora');
+  const [avatarId, setAvatarId] = useState<string>(AVATARES_GALERIA[0]?.id || 'avatar1');
   const [avatarFotoUrl, setAvatarFotoUrl] = useState<string | null>(null);
 
   // Edição de nome e modal de avatar
@@ -124,10 +120,9 @@ export default function PerfilScreen() {
 
       setNomeUsuario(nomeSalvo);
       setNovoNomeInput(nomeSalvo);
-      setAvatarId(meta.avatar_id || 'leitora');
+      setAvatarId(meta.avatar_id || AVATARES_GALERIA[0]?.id || 'avatar1');
       setAvatarFotoUrl(meta.avatar_url || null);
 
-      // Busca estatísticas reais da estante
       const { data: estanteData } = await supabase
         .from('estante')
         .select('status')
@@ -168,7 +163,7 @@ export default function PerfilScreen() {
             data: {
               nome: nomeLimpo,
               full_name: nomeLimpo,
-              avatar_id: 'leitora',
+              avatar_id: AVATARES_GALERIA[0]?.id || 'avatar1',
             },
           },
         });
@@ -233,12 +228,12 @@ export default function PerfilScreen() {
     }
   }
 
-  async function selecionarAvatarPredefinido(preset: AvatarPreset) {
+  async function selecionarAvatarGaleria(item: AvatarItem) {
     setSalvando(true);
     try {
       const { error } = await supabase.auth.updateUser({
         data: {
-          avatar_id: preset.id,
+          avatar_id: item.id,
           avatar_url: null,
         },
       });
@@ -248,7 +243,7 @@ export default function PerfilScreen() {
         return;
       }
 
-      setAvatarId(preset.id);
+      setAvatarId(item.id);
       setAvatarFotoUrl(null);
       setModalAvatarAberto(false);
     } finally {
@@ -401,7 +396,7 @@ export default function PerfilScreen() {
   // TELA DO PERFIL LOGADO
   // ==========================================================
   const avatarAtual =
-    AVATARES_PREDEFINIDOS.find((a) => a.id === avatarId) || AVATARES_PREDEFINIDOS[0];
+    AVATARES_GALERIA.find((a) => a.id === avatarId) || AVATARES_GALERIA[0];
 
   return (
     <View style={styles.container}>
@@ -409,33 +404,21 @@ export default function PerfilScreen() {
         contentContainerStyle={styles.perfilScroll}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cabeçalho Terracota */}
         <View style={styles.perfilHeaderBg}>
           <Text style={styles.topBarTitulo}>MEU PERFIL</Text>
         </View>
 
-        {/* Avatar com botão para alterar */}
         <View style={styles.avatarWrapper}>
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() => setModalAvatarAberto(true)}
-            style={[
-              styles.avatarCirculo,
-              {
-                backgroundColor: avatarAtual.fundo,
-                borderColor: avatarAtual.borda,
-              },
-            ]}
+            style={styles.avatarCirculo}
           >
-            {avatarFotoUrl ? (
-              <Image
-                source={{ uri: avatarFotoUrl }}
-                style={styles.avatarImagem}
-                resizeMode="cover"
-              />
-            ) : (
-              <Text style={styles.avatarEmoji}>{avatarAtual.emoji}</Text>
-            )}
+            <Image
+              source={avatarFotoUrl ? { uri: avatarFotoUrl } : avatarAtual.imagem}
+              style={styles.avatarImagem}
+              resizeMode="cover"
+            />
 
             <View style={styles.badgeEditarAvatar}>
               <Text style={styles.txtBadgeAvatar}>✎</Text>
@@ -450,7 +433,6 @@ export default function PerfilScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Nome da Pessoa e E-mail */}
         <View style={styles.infoUsuarioBox}>
           {editandoNome ? (
             <View style={styles.edicaoNomeBox}>
@@ -501,7 +483,6 @@ export default function PerfilScreen() {
           <Text style={styles.emailUsuario}>{usuario.email}</Text>
         </View>
 
-        {/* Resumo da Estante */}
         <View style={styles.statsCard}>
           <View style={styles.statItem}>
             <Text style={styles.statNumero}>{stats.total}</Text>
@@ -523,7 +504,6 @@ export default function PerfilScreen() {
           </View>
         </View>
 
-        {/* Botão Sair */}
         <TouchableOpacity
           style={styles.btnSair}
           activeOpacity={0.85}
@@ -551,8 +531,12 @@ export default function PerfilScreen() {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.gridAvatares}>
-              {AVATARES_PREDEFINIDOS.map((item) => {
+            <ScrollView
+              style={styles.modalGridScroll}
+              contentContainerStyle={styles.gridAvatares}
+              showsVerticalScrollIndicator={false}
+            >
+              {AVATARES_GALERIA.map((item) => {
                 const selecionado = !avatarFotoUrl && avatarId === item.id;
                 return (
                   <TouchableOpacity
@@ -562,15 +546,19 @@ export default function PerfilScreen() {
                       selecionado && styles.itemAvatarGridAtivo,
                     ]}
                     disabled={salvando}
-                    onPress={() => selecionarAvatarPredefinido(item)}
+                    onPress={() => selecionarAvatarGaleria(item)}
                   >
                     <View
                       style={[
-                        styles.miniCirculoAvatar,
-                        { backgroundColor: item.fundo, borderColor: item.borda },
+                        styles.bordaMiniAvatar,
+                        selecionado && styles.bordaMiniAvatarAtivo,
                       ]}
                     >
-                      <Text style={styles.miniEmojiAvatar}>{item.emoji}</Text>
+                      <Image
+                        source={item.imagem}
+                        style={styles.miniAvatarImagem}
+                        resizeMode="cover"
+                      />
                     </View>
                     <Text style={styles.nomePresetAvatar} numberOfLines={1}>
                       {item.nome}
@@ -578,7 +566,7 @@ export default function PerfilScreen() {
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
 
             <TouchableOpacity
               style={styles.btnUploadFoto}
@@ -586,7 +574,7 @@ export default function PerfilScreen() {
               onPress={escolherFotoDispositivo}
             >
               <Text style={styles.txtBtnUploadFoto}>
-                📷 Enviar foto do dispositivo
+                Enviar foto do dispositivo
               </Text>
             </TouchableOpacity>
           </View>
@@ -656,21 +644,23 @@ const styles = StyleSheet.create({
   },
   avatarWrapper: { alignItems: 'center', marginTop: -58 },
   avatarCirculo: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
+    width: 114,
+    height: 114,
+    borderRadius: 57,
     borderWidth: 3,
+    borderColor: '#FFFFFF',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 4,
     position: 'relative',
   },
   avatarImagem: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 56,
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    overflow: 'hidden',
   },
-  avatarEmoji: { fontSize: 52 },
   badgeEditarAvatar: {
     position: 'absolute',
     right: 0,
@@ -779,7 +769,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
-    maxWidth: 380,
+    maxWidth: 400,
     backgroundColor: '#FAF9F6',
     borderRadius: 16,
     padding: 18,
@@ -789,21 +779,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   modalTitulo: { fontSize: 17, fontWeight: '800', color: '#2D1B18' },
   modalFechar: { fontSize: 18, color: '#7A5C58', padding: 4 },
+  modalGridScroll: {
+    maxHeight: 340,
+  },
   gridAvatares: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 8,
+    paddingBottom: 6,
   },
   itemAvatarGrid: {
-    width: '22%',
+    width: '30%',
     alignItems: 'center',
     paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: 4,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: 'transparent',
   },
@@ -811,19 +806,28 @@ const styles = StyleSheet.create({
     backgroundColor: '#FDF2EC',
     borderColor: '#C85A28',
   },
-  miniCirculoAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  bordaMiniAvatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     borderWidth: 2,
+    borderColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 4,
+    overflow: 'hidden',
   },
-  miniEmojiAvatar: { fontSize: 26 },
-  nomePresetAvatar: { fontSize: 10, color: '#3A2320', fontWeight: '600' },
+  bordaMiniAvatarAtivo: {
+    borderColor: '#C85A28',
+  },
+  miniAvatarImagem: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+  },
+  nomePresetAvatar: { fontSize: 11, color: '#3A2320', fontWeight: '600' },
   btnUploadFoto: {
-    marginTop: 16,
+    marginTop: 14,
     backgroundColor: '#C85A28',
     borderRadius: 10,
     paddingVertical: 11,

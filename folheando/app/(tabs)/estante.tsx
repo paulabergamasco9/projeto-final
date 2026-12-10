@@ -20,7 +20,6 @@ export default function EstanteScreen() {
   const [statusAtivo, setStatusAtivo] = useState('Lendo');
   const [busca, setBusca] = useState('');
 
-  // Modal de atualizar página
   const [itemEditando, setItemEditando] = useState<any>(null);
   const [novaPagina, setNovaPagina] = useState('');
 
