@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
+
+const LOGO_FOLHEANDO = require('../assets/images/logo-folheando.png');
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -57,9 +59,13 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.barraTopo} />
+<View style={styles.conteudo}>
+        <Image
+          source={LOGO_FOLHEANDO}
+          style={styles.logoImagem}
+          resizeMode="contain"
+        />
 
-      <View style={styles.conteudo}>
-        <Text style={styles.logo}>Folheando</Text>
         <Text style={styles.subtitulo}>Acervo de Livros Digital</Text>
 
         {modoCadastro && (
@@ -131,6 +137,13 @@ const styles = StyleSheet.create({
   barraTopo: { height: 28, backgroundColor: '#C85A28' },
   barraBase: { height: 28, backgroundColor: '#C85A28' },
   conteudo: { paddingHorizontal: 32 },
+logoImagem: {
+    width: 220,
+    height: 220,
+    alignSelf: 'center',
+    marginTop: -20,
+    marginBottom: -10,
+  },
   logo: { fontSize: 32, fontWeight: 'bold', color: '#4A2C2A', textAlign: 'center' },
   subtitulo: { fontSize: 13, color: '#7A5C58', textAlign: 'center', marginBottom: 36 },
   campo: { marginBottom: 16 },

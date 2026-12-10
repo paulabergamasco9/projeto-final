@@ -15,6 +15,9 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
+const LOGO_FOLHEANDO = require('../../assets/images/logo-folheando.png');
+
+
 type AvatarItem = {
   id: string;
   nome: string;
@@ -29,7 +32,6 @@ const AVATARES_GALERIA: AvatarItem[] = [
   { id: 'avatar5', nome: 'Guerreira', imagem: require('../../assets/images/avatar5.png') },
     { id: 'avatar6', nome: 'Pirata', imagem: require('../../assets/images/avatar6.png') },
 ];
-
 function mostrarMensagem(titulo: string, mensagem: string) {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     window.alert(`${titulo}\n\n${mensagem}`);
@@ -304,7 +306,6 @@ export default function PerfilScreen() {
     );
   }
 
-
   if (!usuario) {
     return (
       <View style={styles.container}>
@@ -313,6 +314,14 @@ export default function PerfilScreen() {
         </View>
 
         <ScrollView contentContainerStyle={styles.authScroll}>
+          <View style={styles.logoWrapper}>
+            <Image
+              source={LOGO_FOLHEANDO}
+              style={styles.logoImagem}
+              resizeMode="contain"
+            />
+          </View>
+
           <Text style={styles.authTitulo}>
             {modoCadastro ? 'Criar Conta' : 'Entrar no Perfil'}
           </Text>
@@ -386,7 +395,7 @@ export default function PerfilScreen() {
     );
   }
 
- 
+
   const avatarAtual =
     AVATARES_GALERIA.find((a) => a.id === avatarId) || AVATARES_GALERIA[0];
 
@@ -510,7 +519,6 @@ export default function PerfilScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-
       <Modal
         visible={modalAvatarAberto}
         transparent
@@ -601,9 +609,35 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.6,
   },
+logoWrapper: {
+    width: '100%',
+    height: 140,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 1,
+  },
+logoImagem: {
+    width: 150,
+    height: 150,
+    borderWidth: 2,
+    borderColor: 'red',
+    backgroundColor: '#E5E5E5',
+  },
   authScroll: { padding: 22, paddingBottom: 80 },
-  authTitulo: { fontSize: 24, fontWeight: '900', color: '#C85A28', marginTop: 10 },
-  authSubtitulo: { fontSize: 13, color: '#6E5B57', marginTop: 4, marginBottom: 18 },
+  authTitulo: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#C85A28',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  authSubtitulo: {
+    fontSize: 13,
+    color: '#6E5B57',
+    textAlign: 'center',
+    marginTop: 4,
+    marginBottom: 16,
+  },
   label: {
     fontSize: 13,
     fontWeight: '700',
@@ -847,4 +881,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   txtBtnUploadFoto: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  
 });

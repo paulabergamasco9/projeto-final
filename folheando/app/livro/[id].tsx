@@ -108,6 +108,10 @@ export default function DetalhesLivroScreen() {
 
   if (!livro) return null;
 
+  function excluirNota(index: number) {
+    setNotas((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
   const progresso = naEstante
     ? Math.min(100, Math.round((naEstante.pagina_atual / livro.total_paginas) * 100))
     : 0;

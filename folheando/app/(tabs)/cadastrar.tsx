@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Platform,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
+
+const LOGO_FOLHEANDO = require('../../assets/images/logo-folheando.png');
 
 const CATEGORIAS = [
   'Romance',
@@ -50,7 +53,6 @@ export default function CadastrarLivroScreen() {
   const [sinopse, setSinopse] = useState('');
   const [adicionarNaEstante, setAdicionarNaEstante] = useState(true);
 
-  // Estado do arquivo anexado (.TXT ou .PDF)
   const [arquivoSelecionado, setArquivoSelecionado] = useState<File | null>(null);
   const [tipoArquivo, setTipoArquivo] = useState<'TXT' | 'PDF' | null>(null);
   const [textoExtraido, setTextoExtraido] = useState<string>('');
@@ -88,7 +90,9 @@ export default function CadastrarLivroScreen() {
       setArquivoSelecionado(file);
 
       if (!titulo.trim()) {
-        const nomeSemExtensao = file.name.replace(/\.(txt|pdf)$/i, '').replace(/[_-]+/g, ' ');
+        const nomeSemExtensao = file.name
+          .replace(/\.(txt|pdf)$/i, '')
+          .replace(/[_-]+/g, ' ');
         setTitulo(nomeSemExtensao.trim());
       }
 
@@ -156,10 +160,7 @@ export default function CadastrarLivroScreen() {
           });
 
         if (erroUpload) {
-          mostrarMensagem(
-            'Erro ao enviar PDF',
-            `${erroUpload.message}\n\nVerifique se executou o SQL do bucket 'livros' no Supabase.`
-          );
+          mostrarMensagem('Erro ao enviar PDF', erroUpload.message);
           return;
         }
 
@@ -234,12 +235,19 @@ export default function CadastrarLivroScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.logoWrapper}>
+          <Image
+            source={LOGO_FOLHEANDO}
+            style={styles.logoImagem}
+            resizeMode="contain"
+          />
+        </View>
+
         <Text style={styles.tituloPagina}>Novo Livro</Text>
         <Text style={styles.subtituloPagina}>
           Cadastre uma obra e anexe o arquivo para ler no aplicativo
         </Text>
 
-        {/* BLOCO DE ANEXAR ARQUIVO DO LIVRO */}
         <Text style={styles.label}>Arquivo do Livro (.TXT ou .PDF)</Text>
         {arquivoSelecionado ? (
           <View style={styles.cardArquivoSelecionado}>
@@ -389,15 +397,29 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.6,
   },
+  logoWrapper: {
+    width: '100%',
+    height: 112,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  logoImagem: {
+    width: 310,
+    height: 310,
+  },
   scroll: { padding: 20, paddingBottom: 100 },
   tituloPagina: {
     fontSize: 22,
     fontWeight: '900',
     color: '#C85A28',
+    textAlign: 'center',
   },
   subtituloPagina: {
     fontSize: 13,
     color: '#6E5B57',
+    textAlign: 'center',
     marginTop: 2,
     marginBottom: 16,
   },

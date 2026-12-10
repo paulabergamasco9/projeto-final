@@ -209,6 +209,7 @@ export default function EstanteScreen() {
   const [mostrandoInputNota, setMostrandoInputNota] = useState(false);
   const [textoNovaNota, setTextoNovaNota] = useState('');
 
+
   const [lendoNoApp, setLendoNoApp] = useState(false);
   const [carregandoTexto, setCarregandoTexto] = useState(false);
   const [textoLeitor, setTextoLeitor] = useState('');
